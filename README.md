@@ -49,11 +49,58 @@ test/                          # Unit & widget tests (mirror struktur lib/)
 flutter pub get
 ```
 
-### 3. Menjalankan Aplikasi Utama
+### 3. Start ADB & Emulator Android
+
+Jika menggunakan macOS dan `adb` belum masuk ke `PATH`, gunakan path default Android SDK (`~/Library/Android/sdk/platform-tools/adb`):
+
+```bash
+# Pastikan ADB server berjalan (atau reset jika koneksi nyangkut)
+~/Library/Android/sdk/platform-tools/adb kill-server
+~/Library/Android/sdk/platform-tools/adb start-server
+
+# Lihat daftar emulator yang tersedia
+flutter emulators
+
+# Jalankan emulator (contoh: Pixel_8_API_35 atau Medium_Phone_API_37.0)
+flutter emulators --launch Pixel_8_API_35
+```
+
+Tunggu hingga emulator selesai booting dan masuk ke Home Screen, lalu pastikan perangkat terdeteksi:
+
+```bash
+flutter devices
+```
+
+### 4. Menjalankan Aplikasi Utama
+
 ```bash
 flutter run
 ```
-*(Gunakan `-d <device_id>` jika ada lebih dari satu perangkat/emulator yang terhubung.)*
+*(Gunakan `-d <device_id>`, misalnya `flutter run -d emulator-5554`, jika ada lebih dari satu perangkat/emulator yang terhubung.)*
+
+#### Kontrol di Terminal `flutter run`:
+- **`r`** (huruf kecil) → **Hot Reload** (update perubahan UI cepat tanpa mengulang state dari awal)
+- **`R`** (huruf besar / `Shift + R`) → **Hot Restart** (mengulang aplikasi dari `main()`, berguna untuk menguji ulang Splash & Onboarding)
+- **`q`** → **Quit** (menghentikan sesi `flutter run`)
+
+### 5. Cara Kill, Restart Emulator & Troubleshooting
+
+Jika emulator hang, koneksi service protocol/DDS menolak koneksi (misalnya setelah menyalakan/mematikan VPN), atau ingin restart bersih:
+
+```bash
+# 1. Matikan emulator yang sedang berjalan
+~/Library/Android/sdk/platform-tools/adb emu kill
+
+# 2. Reset ADB server
+~/Library/Android/sdk/platform-tools/adb kill-server
+~/Library/Android/sdk/platform-tools/adb start-server
+
+# 3. Nyalakan ulang emulator lalu jalankan app
+flutter emulators --launch Pixel_8_API_35
+flutter run
+```
+
+*(Jika muncul error `DartDevelopmentServiceException` / `Connection refused` ke `127.0.0.1`, pastikan VPN/Proxy tidak memblokir loopback atau coba jalankan sementara dengan `flutter run --no-dds`.)*
 
 ## Preview Komponen Reusable (Widgetbook)
 
