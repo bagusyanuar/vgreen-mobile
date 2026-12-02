@@ -19,5 +19,6 @@ Before considering any change complete, ensure the following commands pass clean
 Detailed domain rules are split into `.agents/rules/`:
 - `dart-flutter-standards.md` — Clean Architecture layers, Riverpod state management/DI, `lib/` structure, naming, widget best practices, lifecycle, async safety, and null safety.
 - `android-ui-ux.md` — Overflow prevention, Material 3 theming, async UI states, and Android ergonomics.
+- `visual-craft-anti-slop.md` — Visual variety, Bento composition, `CustomPainter` craft, semantic EV accents, and anti-AI-slop standards.
 - `android-platform-security.md` — `android/` configuration, permissions, and credential security.
 - `testing-and-dependencies.md` — Unit/widget testing standards, dependency management, and assets.
