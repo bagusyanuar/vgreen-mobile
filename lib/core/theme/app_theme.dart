@@ -1,3 +1,4 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Brand color tokens for vgreen_mobile.
@@ -26,9 +27,29 @@ abstract final class AppTheme {
   }
 
   static ThemeData _buildTheme(ColorScheme colorScheme) {
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: colorScheme,
+    final baseTheme = ThemeData(useMaterial3: true, colorScheme: colorScheme);
+
+    // TODO(tech-debt): Replace runtime google_fonts loading with bundled .ttf
+    // font assets under assets/fonts/ for guaranteed offline rendering in the field.
+    final bodyTextTheme = GoogleFonts.ibmPlexSansTextTheme(baseTheme.textTheme);
+    final displayTextTheme = GoogleFonts.plusJakartaSansTextTheme(
+      baseTheme.textTheme,
+    );
+
+    final textTheme = bodyTextTheme.copyWith(
+      displayLarge: displayTextTheme.displayLarge,
+      displayMedium: displayTextTheme.displayMedium,
+      displaySmall: displayTextTheme.displaySmall,
+      headlineLarge: displayTextTheme.headlineLarge,
+      headlineMedium: displayTextTheme.headlineMedium,
+      headlineSmall: displayTextTheme.headlineSmall,
+      titleLarge: displayTextTheme.titleLarge,
+      titleMedium: displayTextTheme.titleMedium,
+      titleSmall: displayTextTheme.titleSmall,
+    );
+
+    return baseTheme.copyWith(
+      textTheme: textTheme,
       scaffoldBackgroundColor: colorScheme.surface,
       appBarTheme: AppBarTheme(
         backgroundColor: colorScheme.surface,
