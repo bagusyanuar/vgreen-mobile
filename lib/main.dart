@@ -2,8 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:vgreen_mobile/core/theme/app_theme.dart';
-import 'package:vgreen_mobile/core/theme/bento_tokens.dart';
-import 'package:vgreen_mobile/shared/widgets/bento_card.dart';
+import 'package:vgreen_mobile/features/auth/presentation/pages/login_page.dart';
+import 'package:vgreen_mobile/features/onboarding/presentation/pages/onboarding_page.dart';
+import 'package:vgreen_mobile/features/splash/presentation/pages/splash_page.dart';
 
 void main() {
   runApp(const ProviderScope(child: VGreenApp()));
@@ -21,39 +22,9 @@ class VGreenApp extends ConsumerWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
-      home: const _AppBootstrapPage(),
-    );
-  }
-}
-
-class _AppBootstrapPage extends StatelessWidget {
-  const _AppBootstrapPage();
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('vgreen_mobile')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(BentoTokens.screenPadding),
-          children: [
-            BentoCard(
-              header: Text(
-                'EV Charging Survey',
-                style: textTheme.labelLarge?.copyWith(
-                  color: colorScheme.primary,
-                ),
-              ),
-              child: Text(
-                'Siap untuk memetakan dan memonitoring stasiun charging kendaraan listrik.',
-                style: textTheme.bodyMedium,
-              ),
-            ),
-          ],
-        ),
+      home: SplashPage(
+        nextPageBuilder: (_) =>
+            OnboardingPage(nextPageBuilder: (_) => const LoginPage()),
       ),
     );
   }
