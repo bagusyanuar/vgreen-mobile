@@ -12,7 +12,7 @@
 - **Tile Text Safety**: Always guard compact tiles (e.g., 1x1) with `maxLines` and `TextOverflow.ellipsis` (or responsive wrapping) to prevent overflow on small Android screens or large system font scales.
 
 ## Semi-Headless Reusable Components (`lib/shared/widgets/`)
-- **Visual Benchmark**: Follow [docs/benchmark/README.md](docs/benchmark/README.md) (`docs/benchmark/form_and_button_benchmark.jpg`) as the visual reference for form inputs, buttons, and clean Bento card styling (external top labels, clean `surface` fill with `1` px border, `8` dp nested radius, and clear button hierarchy).
+- **Visual Benchmark**: Follow [docs/design/README.md](docs/design/README.md) (`docs/design/vgreen_ui_benchmark.jpg`) as the visual reference for map-first Bento layouts, field-ops progress steppers, QR inspection overlays, form inputs, and button hierarchy.
 - **Icons**: Prefer `lucide_icons_flutter` (`LucideIcons.*`, e.g., `18` dp) for crisp, consistent UI icons across forms, buttons, and Bento cards.
 - **Genosys UI Kit (`G` Prefix)**: Name general-purpose shared UI components with the `G` prefix (`GTextField`, `GPasswordField`, `GButton`, `GChip`, etc.) in `lib/shared/widgets/` (`g_<name>.dart`), and prefer them over ad-hoc styled `TextFormField` or `FilledButton` instances in feature pages/sections.
 - **Slot-Based Composition**: Prefer `Widget` slots (`child`, `header`, `footer`, `leading`, `trailing`) over rigid primitive-only parameters (`String`, `IconData`) so pages can customize or enhance layouts freely.

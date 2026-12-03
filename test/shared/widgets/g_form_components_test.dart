@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vgreen_mobile/shared/widgets/g_badge.dart';
 import 'package:vgreen_mobile/shared/widgets/g_button.dart';
 import 'package:vgreen_mobile/shared/widgets/g_checkbox.dart';
+import 'package:vgreen_mobile/shared/widgets/g_chip.dart';
 import 'package:vgreen_mobile/shared/widgets/g_combobox.dart';
 import 'package:vgreen_mobile/shared/widgets/g_date_field.dart';
 import 'package:vgreen_mobile/shared/widgets/g_password_field.dart';
@@ -635,5 +636,83 @@ void main() {
         expect(formKey.currentState!.validate(), isTrue);
       },
     );
+  });
+
+  group('GChip', () {
+    testWidgets('toggles selection, renders count, and handles delete', (
+      tester,
+    ) async {
+      var selected = false;
+      var deleted = false;
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return GChip(
+                label: 'Operasional',
+                tone: GChipTone.success,
+                count: 12,
+                selected: selected,
+                showCheckmark: true,
+                onSelected: (value) => setState(() => selected = value),
+                onDeleted: () => deleted = true,
+              );
+            },
+          ),
+        ),
+      );
+
+      expect(find.text('Operasional'), findsOneWidget);
+      expect(find.text('12'), findsOneWidget);
+      expect(find.byIcon(LucideIcons.check), findsNothing);
+
+      await tester.tap(find.text('Operasional'));
+      await tester.pumpAndSettle();
+
+      expect(selected, isTrue);
+      expect(find.byIcon(LucideIcons.check), findsOneWidget);
+
+      await tester.tap(find.byIcon(LucideIcons.x));
+      await tester.pumpAndSettle();
+
+      expect(deleted, isTrue);
+    });
+
+    testWidgets('ignores taps when disabled', (tester) async {
+      var tapped = false;
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          GChip(
+            label: 'Disabled Chip',
+            enabled: false,
+            onTap: () => tapped = true,
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Disabled Chip'));
+      expect(tapped, isFalse);
+    });
+
+    testWidgets('renders semantic status dot when showDot is true', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapWithApp(
+          const GChip(label: 'Aktif', tone: GChipTone.success, showDot: true),
+        ),
+      );
+
+      expect(find.text('Aktif'), findsOneWidget);
+      final dotFinder = find.byWidgetPredicate(
+        (widget) =>
+            widget is Container &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration! as BoxDecoration).shape == BoxShape.circle,
+      );
+      expect(dotFinder, findsOneWidget);
+    });
   });
 }

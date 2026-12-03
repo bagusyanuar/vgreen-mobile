@@ -6,7 +6,7 @@ enum GButtonVariant { primary, tonal, outlined, text }
 /// Size presets for [GButton].
 enum GButtonSize { small, medium, large }
 
-/// Reusable button following the Genosys UI Kit benchmark.
+/// Reusable button following the VGreen UI benchmark.
 ///
 /// Supports [GButtonVariant] hierarchy, [GButtonSize] presets, built-in
 /// [isLoading] and [disabled] states, slot-based [child]/[leading] composition,
@@ -22,7 +22,7 @@ class GButton extends StatelessWidget {
     this.isLoading = false,
     this.disabled = false,
     this.isFullWidth = true,
-    this.borderRadius = 8.0,
+    this.borderRadius = 999.0,
     this.tooltip,
     this.style,
     super.key,
@@ -41,7 +41,7 @@ class GButton extends StatelessWidget {
     this.size = GButtonSize.medium,
     this.isLoading = false,
     this.disabled = false,
-    this.borderRadius = 8.0,
+    this.borderRadius = 999.0,
     this.tooltip,
     this.style,
     super.key,

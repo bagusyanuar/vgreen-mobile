@@ -4,6 +4,7 @@ import 'bento_card_story.dart';
 import 'g_badge_story.dart';
 import 'g_button_story.dart';
 import 'g_checkbox_story.dart';
+import 'g_chip_story.dart';
 import 'g_combobox_story.dart';
 import 'g_date_field_story.dart';
 import 'g_password_field_story.dart';
@@ -20,6 +21,7 @@ final sharedWidgetsFolder = WidgetbookFolder(
     gPasswordFieldComponent,
     gButtonComponent,
     gCheckboxComponent,
+    gChipComponent,
     gRadioComponent,
     gSwitchComponent,
     gComboboxComponent,

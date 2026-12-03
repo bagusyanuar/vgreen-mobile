@@ -9,7 +9,7 @@ enum GBadgeTone { primary, neutral, success, warning, error }
 /// Size presets for [GBadge].
 enum GBadgeSize { small, medium, large }
 
-/// Semi-headless status/tag badge following the Genosys UI Kit benchmark.
+/// Semi-headless status/tag badge following the VGreen UI benchmark.
 ///
 /// Supports [GBadgeVariant], [GBadgeTone], [GBadgeSize], an optional status dot
 /// ([showDot]), slot-based [leading]/[trailing]/[child] composition, and
@@ -24,7 +24,7 @@ class GBadge extends StatelessWidget {
     this.tone = GBadgeTone.primary,
     this.size = GBadgeSize.medium,
     this.showDot = false,
-    this.borderRadius = 6.0,
+    this.borderRadius = 999.0,
     this.backgroundColor,
     this.foregroundColor,
     this.borderColor,
