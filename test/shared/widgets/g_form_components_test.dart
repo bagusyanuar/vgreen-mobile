@@ -6,6 +6,7 @@ import 'package:vgreen_mobile/shared/widgets/g_badge.dart';
 import 'package:vgreen_mobile/shared/widgets/g_button.dart';
 import 'package:vgreen_mobile/shared/widgets/g_checkbox.dart';
 import 'package:vgreen_mobile/shared/widgets/g_combobox.dart';
+import 'package:vgreen_mobile/shared/widgets/g_date_field.dart';
 import 'package:vgreen_mobile/shared/widgets/g_password_field.dart';
 import 'package:vgreen_mobile/shared/widgets/g_radio.dart';
 import 'package:vgreen_mobile/shared/widgets/g_switch.dart';
@@ -503,5 +504,136 @@ void main() {
       await tester.tap(find.text('Filter'));
       expect(tapped, isTrue);
     });
+  });
+
+  group('GDateField', () {
+    testWidgets('opens anchored popover calendar, confirms date, and clears', (
+      tester,
+    ) async {
+      DateTime? selected = DateTime(2026, 12, 3);
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return GDateField(
+                label: 'Tanggal Inspeksi',
+                value: selected,
+                onChanged: (value) => setState(() => selected = value),
+              );
+            },
+          ),
+        ),
+      );
+
+      expect(find.text('Tanggal Inspeksi'), findsOneWidget);
+      expect(find.text('03 Des 2026'), findsOneWidget);
+
+      await tester.tap(find.byType(TextFormField));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Desember 2026'), findsOneWidget);
+      expect(find.text('Hari Ini'), findsOneWidget);
+
+      await tester.tap(find.text('15'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Pilih'));
+      await tester.pumpAndSettle();
+
+      expect(selected, DateTime(2026, 12, 15));
+      expect(find.text('15 Des 2026'), findsOneWidget);
+
+      await tester.tap(find.byIcon(LucideIcons.x));
+      await tester.pumpAndSettle();
+
+      expect(selected, isNull);
+    });
+
+    testWidgets('supports bottomSheet presentation', (tester) async {
+      DateTime? selected = DateTime(2026, 12, 3);
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return GDateField(
+                label: 'Tanggal Sheet',
+                value: selected,
+                presentation: GDatePickerPresentation.bottomSheet,
+                onChanged: (value) => setState(() => selected = value),
+              );
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(TextFormField));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Desember 2026'), findsOneWidget);
+      await tester.tap(find.text('20'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Pilih'));
+      await tester.pumpAndSettle();
+
+      expect(selected, DateTime(2026, 12, 20));
+    });
+
+    testWidgets(
+      'supports headless triggerBuilder, pickerBuilder, and validation',
+      (tester) async {
+        final formKey = GlobalKey<FormState>();
+        DateTime? selected;
+
+        await tester.pumpWidget(
+          _wrapWithApp(
+            Form(
+              key: formKey,
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  return GDateField(
+                    value: selected,
+                    validator: (value) =>
+                        value == null ? 'Tanggal wajib' : null,
+                    onChanged: (value) => setState(() => selected = value),
+                    pickerBuilder: (context, current) async =>
+                        DateTime(2026, 12, 20),
+                    triggerBuilder: (context, displayText, onTap, errorText) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          InkWell(
+                            onTap: onTap,
+                            child: Text(
+                              displayText.isEmpty
+                                  ? 'Pilih Custom'
+                                  : displayText,
+                            ),
+                          ),
+                          if (errorText != null) Text(errorText),
+                        ],
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+
+        expect(formKey.currentState!.validate(), isFalse);
+        await tester.pump();
+        expect(find.text('Tanggal wajib'), findsOneWidget);
+
+        await tester.tap(find.text('Pilih Custom'));
+        await tester.pumpAndSettle();
+
+        expect(selected, DateTime(2026, 12, 20));
+        expect(find.text('20 Des 2026'), findsOneWidget);
+        expect(formKey.currentState!.validate(), isTrue);
+      },
+    );
   });
 }
