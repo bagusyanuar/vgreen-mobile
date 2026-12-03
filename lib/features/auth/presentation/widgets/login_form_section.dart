@@ -1,9 +1,13 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:vgreen_mobile/core/theme/bento_tokens.dart';
 import 'package:vgreen_mobile/shared/widgets/bento_card.dart';
+import 'package:vgreen_mobile/shared/widgets/g_button.dart';
+import 'package:vgreen_mobile/shared/widgets/g_password_field.dart';
+import 'package:vgreen_mobile/shared/widgets/g_text_field.dart';
 
-/// Email/password login form with tonal filled inputs inside a BentoCard.
+/// Email/password login form using Genosys UI Kit (`G*`) inside a BentoCard.
 class LoginFormSection extends StatefulWidget {
   const LoginFormSection({required this.onSubmit, super.key});
 
@@ -17,7 +21,6 @@ class _LoginFormSectionState extends State<LoginFormSection> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -31,47 +34,6 @@ class _LoginFormSectionState extends State<LoginFormSection> {
     if (formState == null || !formState.validate()) return;
 
     widget.onSubmit(_emailController.text.trim(), _passwordController.text);
-  }
-
-  InputDecoration _tonalDecoration({
-    required BuildContext context,
-    required String label,
-    required IconData prefixIcon,
-    String? hint,
-    Widget? suffixIcon,
-  }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(16);
-
-    return InputDecoration(
-      labelText: label,
-      hintText: hint,
-      filled: true,
-      fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
-      prefixIcon: Icon(prefixIcon, size: 20),
-      suffixIcon: suffixIcon,
-      border: OutlineInputBorder(
-        borderRadius: radius,
-        borderSide: BorderSide.none,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: radius,
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: radius,
-        borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: radius,
-        borderSide: BorderSide(color: colorScheme.error, width: 1.2),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: radius,
-        borderSide: BorderSide(color: colorScheme.error, width: 1.5),
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-    );
   }
 
   @override
@@ -98,24 +60,21 @@ class _LoginFormSectionState extends State<LoginFormSection> {
                   ),
                 ),
                 Icon(
-                  Icons.verified_user_outlined,
+                  LucideIcons.shieldCheck,
                   size: 18,
                   color: colorScheme.primary,
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            TextFormField(
+            GTextField(
+              label: 'Email',
+              hint: 'petugas@vgreen.id',
+              prefixIcon: const Icon(LucideIcons.mail, size: 18),
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.email],
-              decoration: _tonalDecoration(
-                context: context,
-                label: 'Email',
-                hint: 'petugas@vgreen.id',
-                prefixIcon: Icons.email_outlined,
-              ),
               validator: (value) {
                 final trimmed = value?.trim() ?? '';
                 if (trimmed.isEmpty) return 'Email wajib diisi';
@@ -124,31 +83,12 @@ class _LoginFormSectionState extends State<LoginFormSection> {
               },
             ),
             const SizedBox(height: BentoTokens.gridGap),
-            TextFormField(
+            GPasswordField(
+              label: 'Kata Sandi',
+              hint: 'Masukkan kata sandi',
               controller: _passwordController,
-              obscureText: _obscurePassword,
               textInputAction: TextInputAction.done,
-              autofillHints: const [AutofillHints.password],
               onFieldSubmitted: (_) => _handleSubmit(),
-              decoration: _tonalDecoration(
-                context: context,
-                label: 'Kata Sandi',
-                prefixIcon: Icons.lock_outline_rounded,
-                suffixIcon: IconButton(
-                  onPressed: () {
-                    setState(() => _obscurePassword = !_obscurePassword);
-                  },
-                  tooltip: _obscurePassword
-                      ? 'Tampilkan kata sandi'
-                      : 'Sembunyikan kata sandi',
-                  icon: Icon(
-                    _obscurePassword
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
-                    size: 20,
-                  ),
-                ),
-              ),
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return 'Kata sandi wajib diisi';
@@ -160,16 +100,7 @@ class _LoginFormSectionState extends State<LoginFormSection> {
               },
             ),
             const SizedBox(height: 20),
-            FilledButton(
-              onPressed: _handleSubmit,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              child: const Text('Masuk'),
-            ),
+            GButton(label: 'Masuk', onPressed: _handleSubmit),
           ],
         ),
       ),

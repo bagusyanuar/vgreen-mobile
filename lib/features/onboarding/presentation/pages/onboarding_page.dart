@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:vgreen_mobile/core/theme/bento_tokens.dart';
+import 'package:vgreen_mobile/shared/widgets/g_button.dart';
 import 'package:vgreen_mobile/features/onboarding/domain/entities/onboarding_slide.dart';
 import 'package:vgreen_mobile/features/onboarding/presentation/widgets/onboarding_dots_indicator.dart';
 import 'package:vgreen_mobile/features/onboarding/presentation/widgets/onboarding_slide_card.dart';
@@ -100,12 +101,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     ),
                   ),
                   if (!_isLastSlide)
-                    TextButton(
+                    GButton(
+                      label: 'Lewati',
+                      variant: GButtonVariant.text,
+                      size: GButtonSize.small,
+                      isFullWidth: false,
                       onPressed: _goToNextPage,
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                      ),
-                      child: const Text('Lewati'),
                     )
                   else
                     const SizedBox(height: 48),
@@ -132,15 +133,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     count: _slides.length,
                     currentIndex: _currentIndex,
                   ),
-                  FilledButton(
-                    onPressed: _handlePrimaryAction,
+                  GButton(
+                    label: _isLastSlide ? 'Masuk' : 'Lanjut',
+                    size: GButtonSize.medium,
+                    isFullWidth: false,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(128, 48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
                     ),
-                    child: Text(_isLastSlide ? 'Masuk' : 'Lanjut'),
+                    onPressed: _handlePrimaryAction,
                   ),
                 ],
               ),

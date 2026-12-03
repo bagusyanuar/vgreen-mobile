@@ -54,6 +54,7 @@ lib/
   - **Data Repository Impl**: `<feature>_repository_impl.dart` → `class <Feature>RepositoryImpl implements <Feature>Repository`
   - **Presentation Page**: `<name>_page.dart` → `class <Name>Page` (use `Page` consistently; do not mix `Screen` or `View`)
   - **Presentation Section / Widget**: `<name>_section.dart` → `class <Name>Section` for page sections; `<descriptive_name>.dart` → `class <DescriptiveName>` for smaller widgets/list items (e.g., `login_form.dart` → `LoginForm`)
+  - **Shared UI Kit (`lib/shared/widgets/`)**: `g_<name>.dart` → `class G<Name>` using the `G` prefix (for **Genosys**) on general-purpose UI components to avoid Material name collisions (e.g., `g_text_field.dart` → `GTextField`, `g_password_field.dart` → `GPasswordField`, `g_button.dart` → `GButton`). Layout-specific primitives with distinct names (e.g., `BentoCard`) may keep their descriptive name.
   - **Riverpod Notifier & Providers**: `<name>_notifier.dart` → `class <Name>Notifier`; `<feature>_providers.dart` → `<name>Provider` (e.g., `authProvider`, `authRepositoryProvider`, `loginUseCaseProvider`)
 
 ## Widget Best Practices

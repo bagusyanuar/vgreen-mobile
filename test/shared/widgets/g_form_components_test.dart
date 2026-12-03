@@ -1,0 +1,507 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:vgreen_mobile/shared/widgets/g_badge.dart';
+import 'package:vgreen_mobile/shared/widgets/g_button.dart';
+import 'package:vgreen_mobile/shared/widgets/g_checkbox.dart';
+import 'package:vgreen_mobile/shared/widgets/g_combobox.dart';
+import 'package:vgreen_mobile/shared/widgets/g_password_field.dart';
+import 'package:vgreen_mobile/shared/widgets/g_radio.dart';
+import 'package:vgreen_mobile/shared/widgets/g_switch.dart';
+import 'package:vgreen_mobile/shared/widgets/g_text_field.dart';
+
+Widget _wrapWithApp(Widget child) {
+  return MaterialApp(
+    home: Scaffold(
+      body: Padding(padding: const EdgeInsets.all(16), child: child),
+    ),
+  );
+}
+
+void main() {
+  group('GTextField', () {
+    testWidgets('renders external top label, hint, and validates input', (
+      tester,
+    ) async {
+      final formKey = GlobalKey<FormState>();
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          Form(
+            key: formKey,
+            child: GTextField(
+              label: 'Nama Lengkap',
+              hint: 'Masukkan nama',
+              controller: controller,
+              validator: (v) => (v == null || v.isEmpty) ? 'Wajib diisi' : null,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Nama Lengkap'), findsOneWidget);
+      expect(find.text('Masukkan nama'), findsOneWidget);
+
+      expect(formKey.currentState!.validate(), isFalse);
+      await tester.pump();
+      expect(find.text('Wajib diisi'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField), 'Budi Santoso');
+      expect(formKey.currentState!.validate(), isTrue);
+    });
+
+    testWidgets('supports custom labelWidget slot', (tester) async {
+      await tester.pumpWidget(
+        _wrapWithApp(
+          const GTextField(
+            labelWidget: Row(
+              children: [Text('Custom Label'), Icon(Icons.info_outline)],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Custom Label'), findsOneWidget);
+      expect(find.byIcon(Icons.info_outline), findsOneWidget);
+    });
+
+    testWidgets('renders 1px border and animates to primary color on focus', (
+      tester,
+    ) async {
+      const primaryColor = Color(0xFF145DFB);
+      const outlineColor = Color(0xFFCCCCCC);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            useMaterial3: true,
+            colorScheme: const ColorScheme.light(
+              primary: primaryColor,
+              outlineVariant: outlineColor,
+            ),
+          ),
+          home: const Scaffold(
+            body: Padding(
+              padding: EdgeInsets.all(16),
+              child: GTextField(label: 'Email'),
+            ),
+          ),
+        ),
+      );
+
+      InputDecorator decorator() =>
+          tester.widget<InputDecorator>(find.byType(InputDecorator));
+
+      final restingBorder =
+          decorator().decoration.enabledBorder! as OutlineInputBorder;
+      expect(restingBorder.borderSide.width, 1.0);
+      expect(restingBorder.borderSide.color, outlineColor);
+
+      await tester.tap(find.byType(TextFormField));
+      await tester.pumpAndSettle();
+
+      final focusedBorder =
+          decorator().decoration.focusedBorder! as OutlineInputBorder;
+      expect(focusedBorder.borderSide.width, 1.0);
+      expect(focusedBorder.borderSide.color, primaryColor);
+    });
+  });
+
+  group('GPasswordField', () {
+    testWidgets('toggles obscureText when visibility icon is tapped', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapWithApp(const GPasswordField(label: 'Kata Sandi')),
+      );
+
+      expect(find.text('Kata sandi'), findsNothing);
+      expect(find.text('Kata Sandi'), findsOneWidget);
+
+      final textFieldFinder = find.byType(TextField);
+      expect(tester.widget<TextField>(textFieldFinder).obscureText, isTrue);
+
+      await tester.tap(find.byIcon(LucideIcons.eye));
+      await tester.pump();
+
+      expect(tester.widget<TextField>(textFieldFinder).obscureText, isFalse);
+      expect(find.byIcon(LucideIcons.eyeOff), findsOneWidget);
+    });
+  });
+
+  group('GButton', () {
+    testWidgets('renders variants and handles tap', (tester) async {
+      var tapped = false;
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          Column(
+            children: [
+              GButton(label: 'Simpan', onPressed: () => tapped = true),
+              GButton(
+                label: 'Tonal',
+                variant: GButtonVariant.tonal,
+                onPressed: () {},
+              ),
+              GButton(
+                label: 'Outlined',
+                variant: GButtonVariant.outlined,
+                onPressed: () {},
+              ),
+              GButton(
+                label: 'Batal',
+                variant: GButtonVariant.text,
+                onPressed: () {},
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('Simpan'), findsOneWidget);
+      expect(find.text('Tonal'), findsOneWidget);
+      expect(find.text('Outlined'), findsOneWidget);
+      expect(find.text('Batal'), findsOneWidget);
+
+      await tester.tap(find.text('Simpan'));
+      expect(tapped, isTrue);
+    });
+
+    testWidgets('shows loading indicator and disables tap when isLoading', (
+      tester,
+    ) async {
+      var tapped = false;
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          GButton(
+            label: 'Masuk',
+            isLoading: true,
+            onPressed: () => tapped = true,
+          ),
+        ),
+      );
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('Masuk'), findsNothing);
+
+      await tester.tap(find.byType(GButton));
+      expect(tapped, isFalse);
+    });
+
+    testWidgets('supports small, medium, and large size presets', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapWithApp(
+          Column(
+            children: [
+              GTextField(label: 'Small', size: GTextFieldSize.small),
+              GTextField(label: 'Large', size: GTextFieldSize.large),
+              GButton(
+                label: 'Small Btn',
+                size: GButtonSize.small,
+                onPressed: () {},
+              ),
+              GButton(
+                label: 'Large Btn',
+                size: GButtonSize.large,
+                onPressed: () {},
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('Small'), findsOneWidget);
+      expect(find.text('Large'), findsOneWidget);
+      expect(find.text('Small Btn'), findsOneWidget);
+      expect(find.text('Large Btn'), findsOneWidget);
+    });
+
+    testWidgets('supports disabled flag and GButton.icon constructor', (
+      tester,
+    ) async {
+      var disabledTapped = false;
+      var iconTapped = false;
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          Column(
+            children: [
+              GButton(
+                label: 'Disabled',
+                disabled: true,
+                onPressed: () => disabledTapped = true,
+              ),
+              GButton.icon(
+                icon: const Icon(LucideIcons.plus),
+                variant: GButtonVariant.outlined,
+                tooltip: 'Tambah',
+                onPressed: () => iconTapped = true,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Disabled'));
+      expect(disabledTapped, isFalse);
+
+      await tester.tap(find.byIcon(LucideIcons.plus));
+      expect(iconTapped, isTrue);
+    });
+  });
+
+  group('GCheckbox', () {
+    testWidgets('toggles checked state and supports tristate', (tester) async {
+      bool? checked = false;
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return GCheckbox(
+                value: checked,
+                tristate: true,
+                label: 'Setuju',
+                subtitle: 'Syarat dan ketentuan',
+                onChanged: (value) => setState(() => checked = value),
+              );
+            },
+          ),
+        ),
+      );
+
+      expect(find.text('Setuju'), findsOneWidget);
+      expect(find.text('Syarat dan ketentuan'), findsOneWidget);
+
+      await tester.tap(find.byType(GCheckbox));
+      await tester.pumpAndSettle();
+      expect(checked, isTrue);
+      expect(find.byIcon(LucideIcons.check), findsOneWidget);
+
+      await tester.tap(find.byType(GCheckbox));
+      await tester.pumpAndSettle();
+      expect(checked, isNull);
+      expect(find.byIcon(LucideIcons.minus), findsOneWidget);
+
+      await tester.tap(find.byType(GCheckbox));
+      await tester.pumpAndSettle();
+      expect(checked, isFalse);
+    });
+  });
+
+  group('GRadio', () {
+    testWidgets('updates selected value when tapped', (tester) async {
+      String? selected = 'monthly';
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return Row(
+                children: [
+                  GRadio<String>(
+                    value: 'annually',
+                    groupValue: selected,
+                    label: 'Tahunan',
+                    onChanged: (value) => setState(() => selected = value),
+                  ),
+                  GRadio<String>(
+                    value: 'monthly',
+                    groupValue: selected,
+                    label: 'Bulanan',
+                    onChanged: (value) => setState(() => selected = value),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+
+      expect(selected, 'monthly');
+
+      await tester.tap(find.text('Tahunan'));
+      await tester.pumpAndSettle();
+      expect(selected, 'annually');
+    });
+  });
+
+  group('GSwitch', () {
+    testWidgets('toggles value when tapped and supports size presets', (
+      tester,
+    ) async {
+      var active = false;
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return Column(
+                children: [
+                  GSwitch(
+                    value: active,
+                    size: GSwitchSize.small,
+                    label: 'Auto Sync',
+                    subtitle: 'Sinkronisasi otomatis',
+                    onChanged: (value) => setState(() => active = value),
+                  ),
+                  GSwitch(
+                    value: true,
+                    size: GSwitchSize.large,
+                    onChanged: (_) {},
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+
+      expect(find.text('Auto Sync'), findsOneWidget);
+      expect(find.text('Sinkronisasi otomatis'), findsOneWidget);
+
+      await tester.tap(find.text('Auto Sync'));
+      await tester.pumpAndSettle();
+      expect(active, isTrue);
+    });
+  });
+
+  group('GCombobox', () {
+    testWidgets(
+      'static mode opens bottom sheet, filters, selects, and clears',
+      (tester) async {
+        String? selected;
+
+        await tester.pumpWidget(
+          _wrapWithApp(
+            StatefulBuilder(
+              builder: (context, setState) {
+                return GCombobox<String>(
+                  label: 'Kota',
+                  hint: 'Pilih kota',
+                  value: selected,
+                  items: const ['Jakarta', 'Bandung', 'Surabaya'],
+                  itemLabel: (item) => item,
+                  onChanged: (value) => setState(() => selected = value),
+                );
+              },
+            ),
+          ),
+        );
+
+        await tester.tap(find.byType(TextFormField));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Jakarta'), findsOneWidget);
+        expect(find.text('Bandung'), findsOneWidget);
+
+        await tester.enterText(find.byType(TextFormField).last, 'band');
+        await tester.pump();
+        expect(find.text('Bandung'), findsOneWidget);
+        expect(find.text('Jakarta'), findsNothing);
+
+        await tester.tap(find.text('Bandung'));
+        await tester.pumpAndSettle();
+        expect(selected, 'Bandung');
+        expect(find.text('Bandung'), findsOneWidget);
+
+        await tester.tap(find.byIcon(LucideIcons.x));
+        await tester.pumpAndSettle();
+        expect(selected, isNull);
+      },
+    );
+
+    testWidgets('async mode fetches pages and loads next page on scroll', (
+      tester,
+    ) async {
+      String? selected;
+      final fetchedPages = <int>[];
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return GCombobox<String>(
+                label: 'Unit',
+                value: selected,
+                itemLabel: (item) => item,
+                debounceDuration: const Duration(milliseconds: 50),
+                onFetch: (query, page) async {
+                  fetchedPages.add(page);
+                  if (page == 1) {
+                    return GComboboxPage(
+                      items: List.generate(15, (i) => 'Unit ${i + 1}'),
+                      hasMore: true,
+                    );
+                  }
+                  return const GComboboxPage(
+                    items: ['Unit 16', 'Unit 17'],
+                    hasMore: false,
+                  );
+                },
+                onChanged: (value) => setState(() => selected = value),
+              );
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(TextFormField));
+      await tester.pumpAndSettle();
+
+      expect(fetchedPages, [1]);
+      expect(find.text('Unit 1'), findsOneWidget);
+
+      await tester.drag(find.byType(ListView), const Offset(0, -800));
+      await tester.pumpAndSettle();
+
+      expect(fetchedPages, [1, 2]);
+      await tester.ensureVisible(find.text('Unit 16'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unit 16'), findsOneWidget);
+
+      await tester.tap(find.text('Unit 16'));
+      await tester.pumpAndSettle();
+      expect(selected, 'Unit 16');
+    });
+  });
+
+  group('GBadge', () {
+    testWidgets('renders tones, variants, dot, and handles tap', (
+      tester,
+    ) async {
+      var tapped = false;
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          Column(
+            children: [
+              const GBadge(
+                label: 'Aktif',
+                tone: GBadgeTone.success,
+                showDot: true,
+              ),
+              GBadge(
+                label: 'Filter',
+                variant: GBadgeVariant.outlined,
+                onTap: () => tapped = true,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('Aktif'), findsOneWidget);
+      expect(find.text('Filter'), findsOneWidget);
+
+      await tester.tap(find.text('Filter'));
+      expect(tapped, isTrue);
+    });
+  });
+}
