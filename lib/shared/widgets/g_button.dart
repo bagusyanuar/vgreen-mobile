@@ -6,7 +6,7 @@ enum GButtonVariant { primary, tonal, outlined, text }
 /// Size presets for [GButton].
 enum GButtonSize { small, medium, large }
 
-/// Reusable button following the VGreen UI benchmark.
+/// Reusable button following the Clean White + Bento Grid design system.
 ///
 /// Supports [GButtonVariant] hierarchy, [GButtonSize] presets, built-in
 /// [isLoading] and [disabled] states, slot-based [child]/[leading] composition,
@@ -22,7 +22,7 @@ class GButton extends StatelessWidget {
     this.isLoading = false,
     this.disabled = false,
     this.isFullWidth = true,
-    this.borderRadius = 999.0,
+    this.borderRadius,
     this.tooltip,
     this.style,
     super.key,
@@ -41,7 +41,7 @@ class GButton extends StatelessWidget {
     this.size = GButtonSize.medium,
     this.isLoading = false,
     this.disabled = false,
-    this.borderRadius = 999.0,
+    this.borderRadius,
     this.tooltip,
     this.style,
     super.key,
@@ -61,12 +61,20 @@ class GButton extends StatelessWidget {
   final bool isLoading;
   final bool disabled;
   final bool isFullWidth;
-  final double borderRadius;
+  final double? borderRadius;
   final String? tooltip;
   final bool _isIconOnly;
 
   /// Optional [ButtonStyle] merged on top of the variant's default style.
   final ButtonStyle? style;
+
+  double get _resolvedBorderRadius =>
+      borderRadius ??
+      switch (size) {
+        GButtonSize.small => 8.0,
+        GButtonSize.medium => 10.0,
+        GButtonSize.large => 12.0,
+      };
 
   double get _height => switch (size) {
     GButtonSize.small => 40.0,
@@ -85,7 +93,7 @@ class GButton extends StatelessWidget {
   ButtonStyle _buildBaseStyle(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(borderRadius),
+      borderRadius: BorderRadius.circular(_resolvedBorderRadius),
     );
     final minimumSize = _isIconOnly
         ? Size(_height, _height)

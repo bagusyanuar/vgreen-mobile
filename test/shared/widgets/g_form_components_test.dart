@@ -110,6 +110,180 @@ void main() {
       expect(focusedBorder.borderSide.width, 1.0);
       expect(focusedBorder.borderSide.color, primaryColor);
     });
+
+    testWidgets(
+      'supports tonal variant, 10dp medium radius, helperText, and isRequired',
+      (tester) async {
+        const surfaceLow = Color(0xFFF3F4F6);
+        const outlineColor = Color(0xFFCCCCCC);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(
+              useMaterial3: true,
+              colorScheme: const ColorScheme.light(
+                surfaceContainerLow: surfaceLow,
+                outlineVariant: outlineColor,
+              ),
+            ),
+            home: const Scaffold(
+              body: Padding(
+                padding: EdgeInsets.all(16),
+                child: GTextField(
+                  label: 'Kode Unit',
+                  helperText: 'Format: SPKLU-XXX',
+                  isRequired: true,
+                  variant: GTextFieldVariant.tonal,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.text('Kode Unit *', findRichText: true), findsOneWidget);
+        expect(find.text('Format: SPKLU-XXX'), findsOneWidget);
+
+        final decorator = tester.widget<InputDecorator>(
+          find.byType(InputDecorator),
+        );
+        expect(decorator.decoration.fillColor, surfaceLow);
+
+        final restingBorder =
+            decorator.decoration.enabledBorder! as OutlineInputBorder;
+        expect(restingBorder.borderRadius, BorderRadius.circular(10.0));
+        expect(
+          restingBorder.borderSide.color,
+          outlineColor.withValues(alpha: 0.45),
+        );
+      },
+    );
+
+    testWidgets('balances left and right gap around prefixIcon', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapWithApp(
+          const GTextField(
+            label: 'Lokasi',
+            hint: 'SPKLU Sudirman',
+            prefixIcon: Icon(LucideIcons.mapPin, size: 18),
+          ),
+        ),
+      );
+
+      final boxRect = tester.getRect(find.byType(InputDecorator));
+      final iconRect = tester.getRect(find.byIcon(LucideIcons.mapPin));
+      final textRect = tester.getRect(find.byType(EditableText));
+
+      final leftGap = iconRect.left - boxRect.left;
+      final rightGap = textRect.left - iconRect.right;
+
+      expect(leftGap, 14.0);
+      expect(rightGap, 12.0);
+    });
+
+    testWidgets(
+      'scales height proportionally across small, medium, and large',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrapWithApp(
+            const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GTextField(
+                  hint: 'Small',
+                  size: GTextFieldSize.small,
+                  prefixIcon: Icon(LucideIcons.mail),
+                ),
+                SizedBox(height: 8),
+                GTextField(
+                  hint: 'Medium',
+                  size: GTextFieldSize.medium,
+                  prefixIcon: Icon(LucideIcons.mail),
+                ),
+                SizedBox(height: 8),
+                GTextField(
+                  hint: 'Large',
+                  size: GTextFieldSize.large,
+                  prefixIcon: Icon(LucideIcons.mail),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        final decorators = tester
+            .widgetList<InputDecorator>(find.byType(InputDecorator))
+            .toList();
+        expect(decorators, hasLength(3));
+
+        final smallHeight = tester.getRect(find.byWidget(decorators[0])).height;
+        final mediumHeight = tester
+            .getRect(find.byWidget(decorators[1]))
+            .height;
+        final largeHeight = tester.getRect(find.byWidget(decorators[2])).height;
+
+        expect(smallHeight, lessThan(mediumHeight));
+        expect(mediumHeight, lessThan(largeHeight));
+      },
+    );
+
+    testWidgets(
+      'scales height proportionally across small, medium, and large',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrapWithApp(
+            const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GTextField(
+                  hint: 'Small',
+                  size: GTextFieldSize.small,
+                  prefixIcon: Icon(LucideIcons.mail),
+                ),
+                SizedBox(height: 8),
+                GTextField(
+                  hint: 'Medium',
+                  size: GTextFieldSize.medium,
+                  prefixIcon: Icon(LucideIcons.mail),
+                ),
+                SizedBox(height: 8),
+                GTextField(
+                  hint: 'Large',
+                  size: GTextFieldSize.large,
+                  prefixIcon: Icon(LucideIcons.mail),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        final decorators = tester
+            .widgetList<InputDecorator>(find.byType(InputDecorator))
+            .toList();
+        expect(decorators, hasLength(3));
+
+        final smallHeight = tester.getRect(find.byWidget(decorators[0])).height;
+        final mediumHeight = tester
+            .getRect(find.byWidget(decorators[1]))
+            .height;
+        final largeHeight = tester.getRect(find.byWidget(decorators[2])).height;
+
+        expect(smallHeight, lessThan(mediumHeight));
+        expect(mediumHeight, lessThan(largeHeight));
+
+        final smallBorder =
+            decorators[0].decoration.enabledBorder! as OutlineInputBorder;
+        final mediumBorder =
+            decorators[1].decoration.enabledBorder! as OutlineInputBorder;
+        final largeBorder =
+            decorators[2].decoration.enabledBorder! as OutlineInputBorder;
+
+        expect(smallBorder.borderRadius, BorderRadius.circular(8.0));
+        expect(mediumBorder.borderRadius, BorderRadius.circular(10.0));
+        expect(largeBorder.borderRadius, BorderRadius.circular(12.0));
+      },
+    );
   });
 
   group('GPasswordField', () {
@@ -131,6 +305,24 @@ void main() {
 
       expect(tester.widget<TextField>(textFieldFinder).obscureText, isFalse);
       expect(find.byIcon(LucideIcons.eyeOff), findsOneWidget);
+    });
+
+    testWidgets('balances prefix and suffix icon edge gaps symmetrically', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapWithApp(const GPasswordField(label: 'Kata Sandi')),
+      );
+
+      final boxRect = tester.getRect(find.byType(InputDecorator));
+      final lockRect = tester.getRect(find.byIcon(LucideIcons.lock));
+      final eyeRect = tester.getRect(find.byIcon(LucideIcons.eye));
+
+      final leftEdgeGap = lockRect.left - boxRect.left;
+      final rightEdgeGap = boxRect.right - eyeRect.right;
+
+      expect(leftEdgeGap, 14.0);
+      expect(rightEdgeGap, 14.0);
     });
   });
 
@@ -413,7 +605,7 @@ void main() {
         expect(selected, 'Bandung');
         expect(find.text('Bandung'), findsOneWidget);
 
-        await tester.tap(find.byIcon(LucideIcons.x));
+        await tester.tap(find.byIcon(LucideIcons.circleX));
         await tester.pumpAndSettle();
         expect(selected, isNull);
       },
@@ -545,7 +737,7 @@ void main() {
       expect(selected, DateTime(2026, 12, 15));
       expect(find.text('15 Des 2026'), findsOneWidget);
 
-      await tester.tap(find.byIcon(LucideIcons.x));
+      await tester.tap(find.byIcon(LucideIcons.circleX));
       await tester.pumpAndSettle();
 
       expect(selected, isNull);

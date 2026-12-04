@@ -27,11 +27,13 @@ typedef GDateTriggerBuilder = Widget Function(
   String? errorText,
 );
 
-/// Semi-headless date picker field following the Genosys UI Kit benchmark.
+/// Semi-headless date picker field following the Clean White + Bento Grid
+/// design system.
 ///
-/// By default, renders a [GTextField] trigger (`1` px border, `8` dp radius,
-/// external top label) and opens an anchored calendar popover styled by the
-/// active [ThemeData] (`AppTheme.light` / `AppTheme.dark`).
+/// By default, renders a [GTextField] trigger (`1` px border,
+/// `8/10/12` dp scaled radius, external top label) and opens an anchored
+/// calendar popover styled by the active [ThemeData]
+/// (`AppTheme.light` / `AppTheme.dark`).
 ///
 /// Provide [presentation], [dateFormatter], [pickerBuilder], or
 /// [triggerBuilder] to customize presentation, formatting, or trigger UI
@@ -65,7 +67,7 @@ class GDateField extends StatefulWidget {
     this.fillColor,
     this.borderColor,
     this.focusedBorderColor,
-    this.borderRadius = 8.0,
+    this.borderRadius,
     super.key,
   });
 
@@ -96,7 +98,7 @@ class GDateField extends StatefulWidget {
   final Color? fillColor;
   final Color? borderColor;
   final Color? focusedBorderColor;
-  final double borderRadius;
+  final double? borderRadius;
 
   static const List<String> _shortMonths = [
     'Jan',
@@ -423,35 +425,26 @@ class _GDateFieldState extends State<GDateField> {
             borderRadius: widget.borderRadius,
             validator: (_) => field.errorText,
             onTap: _isEnabled ? () => _openPicker(field) : null,
-            suffixIcon: Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (showClear)
-                    IconButton(
-                      onPressed: () => _handleClear(field),
-                      constraints: const BoxConstraints(
-                        minWidth: 32,
-                        minHeight: 32,
-                      ),
-                      padding: EdgeInsets.zero,
-                      tooltip: 'Hapus tanggal',
-                      icon: Icon(
-                        LucideIcons.x,
-                        size: 16,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  Icon(
-                    LucideIcons.calendar,
-                    size: 18,
-                    color: _isEnabled
-                        ? colorScheme.onSurfaceVariant
-                        : colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (showClear) ...[
+                  GFieldIconAction(
+                    tooltip: 'Hapus tanggal',
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                    hoverColor: colorScheme.onSurface,
+                    onTap: () => _handleClear(field),
+                    icon: const Icon(LucideIcons.circleX, size: 16),
                   ),
+                  const SizedBox(width: 8),
                 ],
-              ),
+                Icon(
+                  LucideIcons.calendar,
+                  color: _isEnabled
+                      ? colorScheme.onSurfaceVariant
+                      : colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
+                ),
+              ],
             ),
           );
         }

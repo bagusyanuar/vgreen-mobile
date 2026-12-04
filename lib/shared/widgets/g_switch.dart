@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 /// Size presets for [GSwitch].
 enum GSwitchSize { small, medium, large }
 
-/// Semi-headless toggle switch following the Genosys UI Kit benchmark.
+/// Semi-headless toggle switch following the Clean White + Bento Grid design system.
 ///
 /// Renders a pill track (`1.2` px resting border) with a smoothly sliding
 /// circular thumb and optional [label]/[subtitle] slots.

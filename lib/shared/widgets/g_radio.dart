@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Semi-headless radio button following the Genosys UI Kit benchmark.
+/// Semi-headless radio button following the Clean White + Bento Grid design system.
 ///
 /// Renders a crisp circular control (`1` px resting border) that smoothly
 /// animates to the brand primary color when [value] matches [groupValue],

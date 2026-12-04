@@ -1,7 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Semi-headless checkbox following the Genosys UI Kit benchmark.
+/// Semi-headless checkbox following the Clean White + Bento Grid design system.
 ///
 /// Renders a crisp `1` px bordered box (`6` dp radius) that smoothly animates
 /// to the brand primary color when checked, with optional [label]/[subtitle]

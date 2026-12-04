@@ -11,7 +11,9 @@ class GPasswordField extends StatefulWidget {
     this.labelStyle,
     this.labelSpacing = 6.0,
     this.hint,
-    this.prefixIcon = const Icon(LucideIcons.lock, size: 18),
+    this.helperText,
+    this.isRequired = false,
+    this.prefixIcon = const Icon(LucideIcons.lock),
     this.controller,
     this.focusNode,
     this.textInputAction,
@@ -22,8 +24,9 @@ class GPasswordField extends StatefulWidget {
     this.onFieldSubmitted,
     this.enabled,
     this.size = GTextFieldSize.medium,
+    this.variant = GTextFieldVariant.outlined,
     this.fillColor,
-    this.borderRadius = 8.0,
+    this.borderRadius,
     this.contentPadding,
     super.key,
   });
@@ -33,6 +36,8 @@ class GPasswordField extends StatefulWidget {
   final TextStyle? labelStyle;
   final double labelSpacing;
   final String? hint;
+  final String? helperText;
+  final bool isRequired;
   final Widget? prefixIcon;
   final TextEditingController? controller;
   final FocusNode? focusNode;
@@ -44,8 +49,9 @@ class GPasswordField extends StatefulWidget {
   final ValueChanged<String>? onFieldSubmitted;
   final bool? enabled;
   final GTextFieldSize size;
+  final GTextFieldVariant variant;
   final Color? fillColor;
-  final double borderRadius;
+  final double? borderRadius;
   final EdgeInsetsGeometry? contentPadding;
 
   @override
@@ -57,12 +63,19 @@ class _GPasswordFieldState extends State<GPasswordField> {
 
   @override
   Widget build(BuildContext context) {
+    final isEnabled = widget.enabled ?? true;
+    final tooltipText = _obscureText
+        ? 'Tampilkan kata sandi'
+        : 'Sembunyikan kata sandi';
+
     return GTextField(
       label: widget.label,
       labelWidget: widget.labelWidget,
       labelStyle: widget.labelStyle,
       labelSpacing: widget.labelSpacing,
       hint: widget.hint,
+      helperText: widget.helperText,
+      isRequired: widget.isRequired,
       prefixIcon: widget.prefixIcon,
       controller: widget.controller,
       focusNode: widget.focusNode,
@@ -74,25 +87,20 @@ class _GPasswordFieldState extends State<GPasswordField> {
       onFieldSubmitted: widget.onFieldSubmitted,
       enabled: widget.enabled,
       size: widget.size,
+      variant: widget.variant,
       fillColor: widget.fillColor,
       borderRadius: widget.borderRadius,
       contentPadding: widget.contentPadding,
       obscureText: _obscureText,
-      suffixIcon: Padding(
-        padding: const EdgeInsets.only(right: 6),
-        child: IconButton(
-          onPressed: () => setState(() => _obscureText = !_obscureText),
-          constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-          padding: EdgeInsets.zero,
-          style: IconButton.styleFrom(
-            tapTargetSize: MaterialTapTargetSize.padded,
-          ),
-          tooltip: _obscureText
-              ? 'Tampilkan kata sandi'
-              : 'Sembunyikan kata sandi',
-          icon: Icon(
+      suffixIcon: GFieldIconAction(
+        tooltip: tooltipText,
+        enabled: isEnabled,
+        onTap: () => setState(() => _obscureText = !_obscureText),
+        icon: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 140),
+          child: Icon(
             _obscureText ? LucideIcons.eye : LucideIcons.eyeOff,
-            size: 18,
+            key: ValueKey(_obscureText),
           ),
         ),
       ),

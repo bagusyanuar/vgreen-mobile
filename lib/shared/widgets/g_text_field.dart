@@ -1,14 +1,20 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Visual surface variants for [GTextField].
+enum GTextFieldVariant { outlined, tonal }
+
 /// Size presets for [GTextField] and [GPasswordField].
 enum GTextFieldSize { small, medium, large }
 
-/// Semi-headless tonal text form field following the Genosys UI Kit benchmark.
+/// Semi-headless text form field following the Clean White + Bento Grid
+/// design system.
 ///
 /// Renders an optional external top label above a clean input box
-/// (`8` dp radius, `1` px resting border) that smoothly animates its border
-/// color to the brand primary color when focused.
+/// (`8/10/12` dp soft-rounded radius for `small/medium/large`, `1` px resting
+/// border) with [GTextFieldVariant.outlined] (`surface`) or
+/// [GTextFieldVariant.tonal] (`surfaceContainerLow`) styling, smoothly animating
+/// its border and prefix icon to the brand primary color when focused.
 class GTextField extends StatefulWidget {
   const GTextField({
     this.label,
@@ -16,6 +22,8 @@ class GTextField extends StatefulWidget {
     this.labelStyle,
     this.labelSpacing = 6.0,
     this.hint,
+    this.helperText,
+    this.isRequired = false,
     this.prefixIcon,
     this.suffixIcon,
     this.controller,
@@ -38,12 +46,13 @@ class GTextField extends StatefulWidget {
     this.minLines,
     this.maxLength,
     this.size = GTextFieldSize.medium,
+    this.variant = GTextFieldVariant.outlined,
     this.style,
     this.fillColor,
     this.borderColor,
     this.focusedBorderColor,
     this.borderWidth = 1.0,
-    this.borderRadius = 8.0,
+    this.borderRadius,
     this.focusAnimationDuration = const Duration(milliseconds: 220),
     this.contentPadding,
     this.decoration,
@@ -55,6 +64,8 @@ class GTextField extends StatefulWidget {
   final TextStyle? labelStyle;
   final double labelSpacing;
   final String? hint;
+  final String? helperText;
+  final bool isRequired;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
   final TextEditingController? controller;
@@ -77,12 +88,13 @@ class GTextField extends StatefulWidget {
   final int? minLines;
   final int? maxLength;
   final GTextFieldSize size;
+  final GTextFieldVariant variant;
   final TextStyle? style;
   final Color? fillColor;
   final Color? borderColor;
   final Color? focusedBorderColor;
   final double borderWidth;
-  final double borderRadius;
+  final double? borderRadius;
   final Duration focusAnimationDuration;
   final EdgeInsetsGeometry? contentPadding;
 
@@ -96,6 +108,32 @@ class GTextField extends StatefulWidget {
 class _GTextFieldState extends State<GTextField> {
   bool _isFocused = false;
 
+  double get _resolvedBorderRadius =>
+      widget.borderRadius ??
+      switch (widget.size) {
+        GTextFieldSize.small => 8.0,
+        GTextFieldSize.medium => 10.0,
+        GTextFieldSize.large => 12.0,
+      };
+
+  double get _iconSize => switch (widget.size) {
+    GTextFieldSize.small => 16.0,
+    GTextFieldSize.medium => 18.0,
+    GTextFieldSize.large => 20.0,
+  };
+
+  double get _horizontalPadding => switch (widget.size) {
+    GTextFieldSize.small => 12.0,
+    GTextFieldSize.medium => 14.0,
+    GTextFieldSize.large => 16.0,
+  };
+
+  double get _iconTextGap => switch (widget.size) {
+    GTextFieldSize.small => 6.0,
+    GTextFieldSize.medium => 8.0,
+    GTextFieldSize.large => 10.0,
+  };
+
   EdgeInsetsGeometry get _resolvedPadding =>
       widget.contentPadding ??
       switch (widget.size) {
@@ -105,15 +143,43 @@ class _GTextFieldState extends State<GTextField> {
         ),
         GTextFieldSize.medium => const EdgeInsets.symmetric(
           horizontal: 14,
-          vertical: 14,
+          vertical: 12,
         ),
         GTextFieldSize.large => const EdgeInsets.symmetric(
           horizontal: 16,
-          vertical: 18,
+          vertical: 16,
         ),
       };
 
-  bool get _isDense => widget.size == GTextFieldSize.small;
+  bool get _isDense => true;
+
+  Color _resolveFillColor(ColorScheme colorScheme) {
+    if (widget.fillColor != null) return widget.fillColor!;
+    return switch (widget.variant) {
+      GTextFieldVariant.outlined => colorScheme.surface,
+      GTextFieldVariant.tonal => colorScheme.surfaceContainerLow,
+    };
+  }
+
+  Color _resolveRestingBorderColor(ColorScheme colorScheme) {
+    if (widget.borderColor != null) return widget.borderColor!;
+    return switch (widget.variant) {
+      GTextFieldVariant.outlined => colorScheme.outlineVariant,
+      GTextFieldVariant.tonal => colorScheme.outlineVariant.withValues(
+        alpha: 0.45,
+      ),
+    };
+  }
+
+  TextStyle? _resolveTextStyle(BuildContext context) {
+    if (widget.style != null) return widget.style;
+    final textTheme = Theme.of(context).textTheme;
+    return switch (widget.size) {
+      GTextFieldSize.small => textTheme.bodyMedium,
+      GTextFieldSize.medium => textTheme.bodyLarge,
+      GTextFieldSize.large => textTheme.bodyLarge?.copyWith(fontSize: 17),
+    };
+  }
 
   InputDecoration _buildDecoration(
     BuildContext context,
@@ -122,24 +188,60 @@ class _GTextFieldState extends State<GTextField> {
     if (widget.decoration != null) return widget.decoration!;
 
     final colorScheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(widget.borderRadius);
+    final textTheme = Theme.of(context).textTheme;
+    final resolvedTextStyle = _resolveTextStyle(context);
+    final radius = BorderRadius.circular(_resolvedBorderRadius);
+    final isEnabled = widget.enabled ?? true;
     final activeSide = BorderSide(
       color: animatedBorderColor,
       width: widget.borderWidth,
     );
+    final iconColor = !isEnabled
+        ? colorScheme.onSurfaceVariant.withValues(alpha: 0.45)
+        : (_isFocused
+              ? (widget.focusedBorderColor ?? colorScheme.primary)
+              : colorScheme.onSurfaceVariant);
 
     return InputDecoration(
       hintText: widget.hint,
-      hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+      hintStyle: resolvedTextStyle?.copyWith(
         color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+      ),
+      helperText: widget.helperText,
+      helperStyle: textTheme.bodySmall?.copyWith(
+        color: colorScheme.onSurfaceVariant,
       ),
       isDense: _isDense,
       filled: true,
-      fillColor: widget.fillColor ?? colorScheme.surface,
-      prefixIcon: widget.prefixIcon,
-      suffixIcon: widget.suffixIcon,
-      prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 36),
-      suffixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 36),
+      fillColor: _resolveFillColor(colorScheme),
+      prefixIcon: widget.prefixIcon != null
+          ? IconTheme.merge(
+              data: IconThemeData(size: _iconSize),
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: _horizontalPadding,
+                  end: _iconTextGap,
+                ),
+                child: widget.prefixIcon,
+              ),
+            )
+          : null,
+      suffixIcon: widget.suffixIcon != null
+          ? IconTheme.merge(
+              data: IconThemeData(size: _iconSize),
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: 8,
+                  end: _horizontalPadding,
+                ),
+                child: widget.suffixIcon,
+              ),
+            )
+          : null,
+      prefixIconColor: iconColor,
+      suffixIconColor: colorScheme.onSurfaceVariant,
+      prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+      suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
       border: OutlineInputBorder(borderRadius: radius, borderSide: activeSide),
       enabledBorder: OutlineInputBorder(
         borderRadius: radius,
@@ -148,9 +250,8 @@ class _GTextFieldState extends State<GTextField> {
       disabledBorder: OutlineInputBorder(
         borderRadius: radius,
         borderSide: BorderSide(
-          color: (widget.borderColor ?? colorScheme.outlineVariant).withValues(
-            alpha: 0.45,
-          ),
+          color: _resolveRestingBorderColor(colorScheme)
+              .withValues(alpha: 0.45),
           width: widget.borderWidth,
         ),
       ),
@@ -181,30 +282,39 @@ class _GTextFieldState extends State<GTextField> {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
+    final resolvedLabelStyle =
+        widget.labelStyle ??
+        textTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: colorScheme.onSurface,
+        );
+
     final resolvedLabel =
         widget.labelWidget ??
         (widget.label != null
-            ? Text(
-                widget.label!,
-                style:
-                    widget.labelStyle ??
-                    textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurface,
-                    ),
-              )
+            ? (widget.isRequired
+                  ? Text.rich(
+                      TextSpan(
+                        text: widget.label!,
+                        style: resolvedLabelStyle,
+                        children: [
+                          TextSpan(
+                            text: ' *',
+                            style: resolvedLabelStyle?.copyWith(
+                              color: colorScheme.error,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Text(widget.label!, style: resolvedLabelStyle))
             : null);
 
-    final resolvedTextStyle =
-        widget.style ??
-        switch (widget.size) {
-          GTextFieldSize.small => textTheme.bodyMedium,
-          GTextFieldSize.medium || GTextFieldSize.large => textTheme.bodyLarge,
-        };
+    final resolvedTextStyle = _resolveTextStyle(context);
 
     final targetBorderColor = _isFocused
         ? (widget.focusedBorderColor ?? colorScheme.primary)
-        : (widget.borderColor ?? colorScheme.outlineVariant);
+        : _resolveRestingBorderColor(colorScheme);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -256,5 +366,71 @@ class _GTextFieldState extends State<GTextField> {
         ),
       ],
     );
+  }
+}
+
+/// Hoverable icon action for [GTextField] suffixes without a circular
+/// `IconButton` overlay; shifts icon color smoothly on hover.
+class GFieldIconAction extends StatefulWidget {
+  const GFieldIconAction({
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+    this.enabled = true,
+    this.color,
+    this.hoverColor,
+    super.key,
+  });
+
+  final Widget icon;
+  final VoidCallback? onTap;
+  final String? tooltip;
+  final bool enabled;
+  final Color? color;
+  final Color? hoverColor;
+
+  @override
+  State<GFieldIconAction> createState() => _GFieldIconActionState();
+}
+
+class _GFieldIconActionState extends State<GFieldIconAction> {
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final resolvedColor = !widget.enabled
+        ? colorScheme.onSurfaceVariant.withValues(alpha: 0.45)
+        : (_isHovered
+              ? (widget.hoverColor ?? colorScheme.primary)
+              : (widget.color ?? colorScheme.onSurfaceVariant));
+
+    final interactive = Semantics(
+      button: true,
+      enabled: widget.enabled,
+      label: widget.tooltip,
+      child: MouseRegion(
+        cursor: widget.enabled
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.basic,
+        onEnter: widget.enabled
+            ? (_) => setState(() => _isHovered = true)
+            : null,
+        onExit: widget.enabled
+            ? (_) => setState(() => _isHovered = false)
+            : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.enabled ? widget.onTap : null,
+          child: IconTheme.merge(
+            data: IconThemeData(color: resolvedColor),
+            child: widget.icon,
+          ),
+        ),
+      ),
+    );
+
+    if (widget.tooltip == null) return interactive;
+    return Tooltip(message: widget.tooltip, child: interactive);
   }
 }

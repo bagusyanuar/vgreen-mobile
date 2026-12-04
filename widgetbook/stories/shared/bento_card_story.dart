@@ -75,7 +75,7 @@ final bentoCardComponent = WidgetbookComponent(
       },
     ),
     WidgetbookUseCase(
-      name: 'Benchmark Variants & Metadata',
+      name: 'Variants & Metadata',
       builder: (context) {
         final theme = Theme.of(context);
         final colorScheme = theme.colorScheme;

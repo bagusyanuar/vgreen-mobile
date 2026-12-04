@@ -18,9 +18,9 @@ Build modular, responsive **Bento Grid** layouts for Android following `vgreen_m
 
 ### 1. Create or Reuse Semi-Headless `BentoCard` (`lib/shared/widgets/bento_card.dart`)
 - Design `BentoCard` as a **semi-headless** primitive: provide structure, clipped tap behavior, and sensible Material 3 defaults while leaving content and visual enhancements open to the page layer.
-- Accept `super.key`, `required Widget child`, optional `Widget? header` / `Widget? footer` slots if needed, `VoidCallback? onTap`, `Color? backgroundColor`, `EdgeInsetsGeometry? padding`, `double? borderRadius`, and `BorderSide? borderSide`.
-- Use `Material` + `InkWell` with matching `BorderRadius` and subtle `BorderSide` (`colorScheme.outlineVariant`) so Android tap ripples clip cleanly inside rounded corners.
-- Default background to `Theme.of(context).colorScheme.surfaceContainerLow` (never hardcode light/dark hex colors) and keep `BentoCard` completely decoupled from `features/` or Riverpod providers.
+- Support `BentoCardVariant` (`tonal`, `elevated`, `outlined`), `super.key`, `required Widget child`, optional `Widget? header` / `Widget? footer` slots if needed, `VoidCallback? onTap`, `Color? backgroundColor`, `EdgeInsetsGeometry? padding`, `double? borderRadius`, `BorderSide? borderSide`, and `List<BoxShadow>? shadows`.
+- Use `Material` + `InkWell` with matching `BorderRadius` (`20` dp default) and subtle `BorderSide` (`colorScheme.outlineVariant`) so Android tap ripples clip cleanly inside rounded corners.
+- Default `BentoCardVariant.tonal` background to `Theme.of(context).colorScheme.surfaceContainerLow` on top of a clean `colorScheme.surface` page background (never hardcode light/dark hex colors). When placing `GTextField` or other inputs inside a tonal `BentoCard`, prefer `outlined` (`surface` fill) with `8/10/12` dp scaled nested radius (`10` dp default for `medium`). Keep `BentoCard` completely decoupled from `features/` or Riverpod providers.
 
 ### 2. Compose the Bento Grid Layout as Section Widgets
 - Keep `<Feature>Page` thin: extract Bento grid blocks into dedicated section widgets (e.g., `presentation/widgets/<feature>_bento_section.dart`) and assemble them inside the page's scrollable container (`ListView`, `SingleChildScrollView`, or `CustomScrollView` wrapped in `SafeArea`).

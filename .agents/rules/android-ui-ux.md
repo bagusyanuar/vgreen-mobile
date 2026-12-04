@@ -6,13 +6,19 @@
 - **Mobile Ergonomics**: Ensure a minimum touch target size of `48x48` dp, configure `TextInputAction` on forms, and handle Android back navigation properly.
 
 ## Bento Grid Design System
-- **Consistent Tokens**: Centralize Bento grid spacing/gaps, card border radii, and internal padding in `lib/core/theme/` instead of using magic numbers per screen.
-- **Material 3 Surfaces**: Style Bento tiles using `ColorScheme` surface roles (`surfaceContainerLow`, `surfaceContainer`, `outlineVariant`) so Light and Dark modes stay cohesive.
+- **Consistent Tokens**: Centralize Bento grid spacing/gaps, card border radii, and internal padding in `lib/core/theme/` (`BentoTokens`: `cardRadius = 20.0`, `gridGap = 12.0`, `cardPadding = 16.0`) instead of using magic numbers per screen.
+- **Clean White Canvas & Surface Layering**: Use `ColorScheme.surface` (clean white in Light mode) as the page background, and default `BentoCard` to `BentoCardVariant.tonal` (`surfaceContainerLow` with subtle `outlineVariant` border) so Bento tiles stay crisp without heavy drop shadows.
+- **Shape & Radius Hierarchy**:
+  - **Cards & Sheets (`BentoCard`)**: `20` dp (`BentoTokens.cardRadius`).
+  - **Form Inputs & Buttons (`GTextField`, `GPasswordField`, `GCombobox`, `GDateField`, `GButton`)**: Scaled soft-rounded radius (`8` dp `small`, `10` dp `medium`, `12` dp `large`) so every size avoids drifting into a pill. Use `outlined` (`surface` fill + `1` px `outlineVariant` border) when nested inside a tonal `BentoCard`, or `tonal` (`surfaceContainerLow` fill) when placed directly on `surface`.
+  - **Micro-Elements & Map Overlays (`GChip`, `GBadge`, floating search bar)**: `999` dp pill.
+- **Semantic EV Palette**: Primary `#145DFB`, Operational/Active Emerald `#10B981`, Survey/Construction Amber `#F59E0B`, Alert/Maintenance Coral `#EF4444`.
 - **Reusable Card Primitive**: Build Bento tiles on a shared `BentoCard` widget in `lib/shared/widgets/` using `Material` + `InkWell(borderRadius: ...)` so Android ripple effects clip cleanly to rounded corners.
 - **Tile Text Safety**: Always guard compact tiles (e.g., 1x1) with `maxLines` and `TextOverflow.ellipsis` (or responsive wrapping) to prevent overflow on small Android screens or large system font scales.
 
 ## Semi-Headless Reusable Components (`lib/shared/widgets/`)
-- **Visual Benchmark**: Follow [docs/design/README.md](docs/design/README.md) (`docs/design/vgreen_ui_benchmark.jpg`) as the visual reference for map-first Bento layouts, field-ops progress steppers, QR inspection overlays, form inputs, and button hierarchy.
+- **Control Density & Height Parity**: Keep `GTextField` and `GButton` aligned across `small` (`40` dp), `medium` (`48` dp), and `large` (`56` dp) presets so inputs and buttons pair cleanly on the same row. Use balanced optical icon spacing (`14` dp outer padding, `10` dp icon-to-text gap for `medium`).
+- **External Top Labels**: Form inputs (`GTextField`, `GPasswordField`, `GCombobox`, `GDateField`) place labels above the box (`6–8` dp gap) so multi-column Bento form rows stay aligned.
 - **Icons**: Prefer `lucide_icons_flutter` (`LucideIcons.*`, e.g., `18` dp) for crisp, consistent UI icons across forms, buttons, and Bento cards.
 - **Genosys UI Kit (`G` Prefix)**: Name general-purpose shared UI components with the `G` prefix (`GTextField`, `GPasswordField`, `GButton`, `GChip`, etc.) in `lib/shared/widgets/` (`g_<name>.dart`), and prefer them over ad-hoc styled `TextFormField` or `FilledButton` instances in feature pages/sections.
 - **Slot-Based Composition**: Prefer `Widget` slots (`child`, `header`, `footer`, `leading`, `trailing`) over rigid primitive-only parameters (`String`, `IconData`) so pages can customize or enhance layouts freely.

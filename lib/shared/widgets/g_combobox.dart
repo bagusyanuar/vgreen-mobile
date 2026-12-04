@@ -20,12 +20,13 @@ typedef GComboboxFetcher<T> = Future<GComboboxPage<T>> Function(
   int page,
 );
 
-/// Semi-headless single-select combobox following the Genosys UI Kit benchmark.
+/// Semi-headless single-select combobox following the Clean White + Bento Grid
+/// design system.
 ///
-/// Renders a trigger field matching [GTextField] (`1` px border, `8` dp radius,
-/// external top label) and opens a mobile-friendly bottom sheet picker with
-/// optional search, clear button, and either static [items] or paginated async
-/// [onFetch] loading.
+/// Renders a trigger field matching [GTextField] (`1` px border,
+/// `8/10/12` dp scaled radius, external top label) and opens a mobile-friendly
+/// bottom sheet picker with optional search, clear button, and either static
+/// [items] or paginated async [onFetch] loading.
 class GCombobox<T> extends StatefulWidget {
   const GCombobox({
     required this.value,
@@ -56,7 +57,7 @@ class GCombobox<T> extends StatefulWidget {
     this.fillColor,
     this.borderColor,
     this.focusedBorderColor,
-    this.borderRadius = 8.0,
+    this.borderRadius,
     super.key,
   }) : assert(
          (items != null) != (onFetch != null),
@@ -92,7 +93,7 @@ class GCombobox<T> extends StatefulWidget {
   final Color? fillColor;
   final Color? borderColor;
   final Color? focusedBorderColor;
-  final double borderRadius;
+  final double? borderRadius;
 
   @override
   State<GCombobox<T>> createState() => _GComboboxState<T>();
@@ -199,35 +200,26 @@ class _GComboboxState<T> extends State<GCombobox<T>> {
           borderRadius: widget.borderRadius,
           validator: (_) => field.errorText,
           onTap: _isEnabled ? () => _openPicker(field) : null,
-          suffixIcon: Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (showClear)
-                  IconButton(
-                    onPressed: () => _handleClear(field),
-                    constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
-                    ),
-                    padding: EdgeInsets.zero,
-                    tooltip: 'Hapus pilihan',
-                    icon: Icon(
-                      LucideIcons.x,
-                      size: 16,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                Icon(
-                  LucideIcons.chevronDown,
-                  size: 18,
-                  color: _isEnabled
-                      ? colorScheme.onSurfaceVariant
-                      : colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (showClear) ...[
+                GFieldIconAction(
+                  tooltip: 'Hapus pilihan',
+                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                  hoverColor: colorScheme.onSurface,
+                  onTap: () => _handleClear(field),
+                  icon: const Icon(LucideIcons.circleX, size: 16),
                 ),
+                const SizedBox(width: 8),
               ],
-            ),
+              Icon(
+                LucideIcons.chevronDown,
+                color: _isEnabled
+                    ? colorScheme.onSurfaceVariant
+                    : colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
+              ),
+            ],
           ),
         );
       },

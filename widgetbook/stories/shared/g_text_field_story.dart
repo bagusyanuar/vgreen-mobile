@@ -27,6 +27,16 @@ final gTextFieldComponent = WidgetbookComponent(
           initialOption: GTextFieldSize.medium,
           labelBuilder: (value) => value.name,
         );
+        final variant = context.knobs.object.dropdown(
+          label: 'Variant',
+          options: GTextFieldVariant.values,
+          initialOption: GTextFieldVariant.tonal,
+          labelBuilder: (value) => value.name,
+        );
+        final isRequired = context.knobs.boolean(
+          label: 'Required',
+          initialValue: true,
+        );
         final showPrefix = context.knobs.boolean(
           label: 'Show Prefix Icon',
           initialValue: true,
@@ -44,52 +54,115 @@ final gTextFieldComponent = WidgetbookComponent(
           child: GTextField(
             label: label,
             hint: hint,
+            helperText: 'Gunakan email resmi tim survey VGreen',
+            isRequired: isRequired,
             size: size,
+            variant: variant,
             enabled: enabled,
             readOnly: readOnly,
-            prefixIcon: showPrefix
-                ? const Icon(LucideIcons.mail, size: 18)
-                : null,
+            prefixIcon: showPrefix ? const Icon(LucideIcons.mail) : null,
           ),
         );
       },
     ),
     WidgetbookUseCase(
-      name: '2-Column Bento Form',
+      name: 'All Variants',
       builder: (context) {
         return Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(BentoTokens.screenPadding),
-            child: BentoCard(
-              backgroundColor: Theme.of(context)
-                  .colorScheme
-                  .surfaceContainerLow,
-              padding: const EdgeInsets.all(20),
-              child: const Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GTextField(label: 'Nama', hint: 'Good Store Official'),
-                  SizedBox(height: BentoTokens.gridGap),
-                  Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const GTextField(
+                  label: 'Outlined (Inside Bento Card)',
+                  hint: 'SPKLU Sudirman Hub',
+                  variant: GTextFieldVariant.outlined,
+                  prefixIcon: Icon(LucideIcons.mapPin, size: 18),
+                ),
+                const SizedBox(height: BentoTokens.gridGap),
+                const GTextField(
+                  label: 'Tonal Surface',
+                  hint: '120 kW DC Fast',
+                  variant: GTextFieldVariant.tonal,
+                  isRequired: true,
+                  helperText: 'Menggunakan surfaceContainerLow',
+                  prefixIcon: Icon(LucideIcons.zap, size: 18),
+                ),
+                const SizedBox(height: BentoTokens.gridGap),
+                const GTextField(
+                  label: 'Pill Search Bar',
+                  hint: 'Cari lokasi SPKLU atau kode unit...',
+                  variant: GTextFieldVariant.tonal,
+                  borderRadius: 999,
+                  prefixIcon: Icon(LucideIcons.search, size: 18),
+                ),
+                const SizedBox(height: BentoTokens.gridGap),
+                const GTextField(
+                  label: 'Disabled',
+                  hint: 'Unit #SPKLU-042',
+                  variant: GTextFieldVariant.tonal,
+                  enabled: false,
+                  prefixIcon: Icon(LucideIcons.lock, size: 18),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+    WidgetbookUseCase(
+      name: 'VGreen Field Survey Bento Form',
+      builder: (context) {
+        return Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(BentoTokens.screenPadding),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const GTextField(
+                  hint: 'Cari lokasi SPKLU atau kode unit...',
+                  variant: GTextFieldVariant.tonal,
+                  borderRadius: 999,
+                  prefixIcon: Icon(LucideIcons.search, size: 18),
+                ),
+                const SizedBox(height: BentoTokens.gridGap),
+                BentoCard(
+                  variant: BentoCardVariant.tonal,
+                  padding: const EdgeInsets.all(20),
+                  child: const Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Expanded(
-                        child: GTextField(
-                          label: 'Tanggal Berlaku',
-                          hint: 'MM/YYYY',
-                        ),
+                      GTextField(
+                        label: 'Nama Lokasi SPKLU',
+                        hint: 'SPKLU Sudirman Hub',
+                        isRequired: true,
+                        prefixIcon: Icon(LucideIcons.mapPin, size: 18),
                       ),
-                      SizedBox(width: BentoTokens.gridGap),
-                      Expanded(
-                        child: GTextField(
-                          label: 'Kode Unit',
-                          hint: '123456',
-                          suffixIcon: Icon(LucideIcons.qrCode, size: 18),
-                        ),
+                      SizedBox(height: BentoTokens.gridGap),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: GTextField(
+                              label: 'Kapasitas (kW)',
+                              hint: '120 kW',
+                              keyboardType: TextInputType.number,
+                            ),
+                          ),
+                          SizedBox(width: BentoTokens.gridGap),
+                          Expanded(
+                            child: GTextField(
+                              label: 'Kode Unit',
+                              hint: 'SPKLU-042',
+                              suffixIcon: Icon(LucideIcons.qrCode, size: 18),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         );

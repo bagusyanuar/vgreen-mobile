@@ -9,7 +9,8 @@ enum GBadgeTone { primary, neutral, success, warning, error }
 /// Size presets for [GBadge].
 enum GBadgeSize { small, medium, large }
 
-/// Semi-headless status/tag badge following the VGreen UI benchmark.
+/// Semi-headless status/tag badge following the Clean White + Bento Grid
+/// design system.
 ///
 /// Supports [GBadgeVariant], [GBadgeTone], [GBadgeSize], an optional status dot
 /// ([showDot]), slot-based [leading]/[trailing]/[child] composition, and
