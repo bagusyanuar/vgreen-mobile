@@ -30,8 +30,7 @@ class AuthMockDataSourceImpl implements AuthRemoteDataSource {
       throw const ApiException(
         statusCode: 401,
         code: 'INVALID_CREDENTIALS',
-        message:
-            'Email atau kata sandi salah. Gunakan kata sandi 123456 untuk mode mock.',
+        message: 'Email atau kata sandi salah. Gunakan kata sandi 123456 untuk mode mock.',
       );
     }
 

@@ -8,9 +8,7 @@ import 'package:vgreen_mobile/features/auth/presentation/pages/login_page.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
 
 void main() {
-  Widget buildSubject({
-    Duration mockLatency = Duration.zero,
-  }) {
+  Widget buildSubject({Duration mockLatency = Duration.zero}) {
     return ProviderScope(
       overrides: [
         authRemoteDataSourceProvider.overrideWithValue(

@@ -27,42 +27,48 @@ class _ThrowingAuthDataSource implements AuthRemoteDataSource {
 }
 
 void main() {
-  test('AuthRepositoryImpl saves tokens and returns session on success', () async {
-    final tokenStorage = InMemoryTokenStorage();
-    final repository = AuthRepositoryImpl(
-      remoteDataSource: const AuthMockDataSourceImpl(latency: Duration.zero),
-      tokenStorage: tokenStorage,
-    );
+  test(
+    'AuthRepositoryImpl saves tokens and returns session on success',
+    () async {
+      final tokenStorage = InMemoryTokenStorage();
+      final repository = AuthRepositoryImpl(
+        remoteDataSource: const AuthMockDataSourceImpl(latency: Duration.zero),
+        tokenStorage: tokenStorage,
+      );
 
-    final result = await repository.login(
-      email: 'petugas@vgreen.id',
-      password: '123456',
-      rememberMe: true,
-    );
+      final result = await repository.login(
+        email: 'petugas@vgreen.id',
+        password: '123456',
+        rememberMe: true,
+      );
 
-    expect(result.isSuccess, isTrue);
-    final session = (result as Success<AuthSession>).value;
-    expect(session.user.email, 'petugas@vgreen.id');
-    expect(await tokenStorage.getAccessToken(), session.accessToken);
-    expect(await tokenStorage.getRefreshToken(), session.refreshToken);
-  });
+      expect(result.isSuccess, isTrue);
+      final session = (result as Success<AuthSession>).value;
+      expect(session.user.email, 'petugas@vgreen.id');
+      expect(await tokenStorage.getAccessToken(), session.accessToken);
+      expect(await tokenStorage.getRefreshToken(), session.refreshToken);
+    },
+  );
 
-  test('AuthRepositoryImpl omits refreshToken when rememberMe is false', () async {
-    final tokenStorage = InMemoryTokenStorage();
-    final repository = AuthRepositoryImpl(
-      remoteDataSource: const AuthMockDataSourceImpl(latency: Duration.zero),
-      tokenStorage: tokenStorage,
-    );
+  test(
+    'AuthRepositoryImpl omits refreshToken when rememberMe is false',
+    () async {
+      final tokenStorage = InMemoryTokenStorage();
+      final repository = AuthRepositoryImpl(
+        remoteDataSource: const AuthMockDataSourceImpl(latency: Duration.zero),
+        tokenStorage: tokenStorage,
+      );
 
-    await repository.login(
-      email: 'petugas@vgreen.id',
-      password: '123456',
-      rememberMe: false,
-    );
+      await repository.login(
+        email: 'petugas@vgreen.id',
+        password: '123456',
+        rememberMe: false,
+      );
 
-    expect(await tokenStorage.getAccessToken(), isNotEmpty);
-    expect(await tokenStorage.getRefreshToken(), isNull);
-  });
+      expect(await tokenStorage.getAccessToken(), isNotEmpty);
+      expect(await tokenStorage.getRefreshToken(), isNull);
+    },
+  );
 
   test('AuthRepositoryImpl maps ApiException to UnauthorizedFailure', () async {
     final tokenStorage = InMemoryTokenStorage();

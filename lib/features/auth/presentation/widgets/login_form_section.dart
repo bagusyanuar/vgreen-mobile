@@ -61,125 +61,131 @@ class _LoginFormSectionState extends State<LoginFormSection> {
     final hasError =
         widget.errorMessage != null && widget.errorMessage!.isNotEmpty;
 
-    return Form(
-      key: _formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (hasError) ...[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: colorScheme.error.withValues(alpha: 0.25),
+    return AutofillGroup(
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (hasError) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
                 ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 1),
-                    child: Icon(
-                      LucideIcons.circleAlert,
-                      size: 18,
-                      color: colorScheme.onErrorContainer,
-                    ),
+                decoration: BoxDecoration(
+                  color: colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: colorScheme.error.withValues(alpha: 0.25),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      widget.errorMessage!,
-                      style: textTheme.bodySmall?.copyWith(
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Icon(
+                        LucideIcons.circleAlert,
+                        size: 18,
                         color: colorScheme.onErrorContainer,
-                        height: 1.4,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        widget.errorMessage!,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onErrorContainer,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(height: BentoTokens.gridGap + 4),
+            ],
+            GTextField(
+              label: 'Email',
+              hint: 'petugas@vgreen.id',
+              isRequired: true,
+              variant: GTextFieldVariant.tonal,
+              controller: _emailController,
+              enabled: !widget.isLoading,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.email],
+              validator: (value) {
+                final trimmed = value?.trim() ?? '';
+                if (trimmed.isEmpty) return 'Email wajib diisi';
+                if (!trimmed.contains('@')) return 'Format email tidak valid';
+                return null;
+              },
             ),
             const SizedBox(height: BentoTokens.gridGap + 4),
+            GPasswordField(
+              label: 'Kata Sandi',
+              hint: 'Masukkan kata sandi',
+              isRequired: true,
+              variant: GTextFieldVariant.tonal,
+              prefixIcon: null,
+              controller: _passwordController,
+              enabled: !widget.isLoading,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => _handleSubmit(),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Kata sandi wajib diisi';
+                }
+                if (value.length < 6) {
+                  return 'Kata sandi minimal 6 karakter';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: GCheckbox(
+                    value: _rememberMe,
+                    label: 'Ingat saya',
+                    onChanged: widget.isLoading
+                        ? null
+                        : (value) =>
+                              setState(() => _rememberMe = value ?? false),
+                  ),
+                ),
+                TextButton(
+                  onPressed: widget.isLoading ? null : widget.onForgotPassword,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    minimumSize: const Size(0, 40),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    'Lupa kata sandi?',
+                    style: textTheme.labelLarge?.copyWith(
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            GButton(
+              label: 'Masuk',
+              size: GButtonSize.large,
+              isLoading: widget.isLoading,
+              onPressed: _handleSubmit,
+            ),
           ],
-          GTextField(
-            label: 'Email',
-            hint: 'petugas@vgreen.id',
-            isRequired: true,
-            variant: GTextFieldVariant.tonal,
-            controller: _emailController,
-            enabled: !widget.isLoading,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            autofillHints: const [AutofillHints.email],
-            validator: (value) {
-              final trimmed = value?.trim() ?? '';
-              if (trimmed.isEmpty) return 'Email wajib diisi';
-              if (!trimmed.contains('@')) return 'Format email tidak valid';
-              return null;
-            },
-          ),
-          const SizedBox(height: BentoTokens.gridGap + 4),
-          GPasswordField(
-            label: 'Kata Sandi',
-            hint: 'Masukkan kata sandi',
-            isRequired: true,
-            variant: GTextFieldVariant.tonal,
-            prefixIcon: null,
-            controller: _passwordController,
-            enabled: !widget.isLoading,
-            textInputAction: TextInputAction.done,
-            onFieldSubmitted: (_) => _handleSubmit(),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Kata sandi wajib diisi';
-              }
-              if (value.length < 6) {
-                return 'Kata sandi minimal 6 karakter';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: GCheckbox(
-                  value: _rememberMe,
-                  label: 'Ingat saya',
-                  onChanged: widget.isLoading
-                      ? null
-                      : (value) => setState(() => _rememberMe = value ?? false),
-                ),
-              ),
-              TextButton(
-                onPressed: widget.isLoading ? null : widget.onForgotPassword,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  minimumSize: const Size(0, 40),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(
-                  'Lupa kata sandi?',
-                  style: textTheme.labelLarge?.copyWith(
-                    color: colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          GButton(
-            label: 'Masuk',
-            size: GButtonSize.large,
-            isLoading: widget.isLoading,
-            onPressed: _handleSubmit,
-          ),
-        ],
+        ),
       ),
     );
   }

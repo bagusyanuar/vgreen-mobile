@@ -71,13 +71,16 @@ void main() {
     expect(repository.capturedEmail, isNull);
   });
 
-  test('returns ValidationFailure when password is shorter than 6 chars', () async {
-    final result = await useCase(email: 'petugas@vgreen.id', password: '123');
+  test(
+    'returns ValidationFailure when password is shorter than 6 chars',
+    () async {
+      final result = await useCase(email: 'petugas@vgreen.id', password: '123');
 
-    expect(result.isFailure, isTrue);
-    final failure = (result as Err<AuthSession>).failure;
-    expect(failure, isA<ValidationFailure>());
-    expect((failure as ValidationFailure).fieldError('password'), isNotNull);
-    expect(repository.capturedEmail, isNull);
-  });
+      expect(result.isFailure, isTrue);
+      final failure = (result as Err<AuthSession>).failure;
+      expect(failure, isA<ValidationFailure>());
+      expect((failure as ValidationFailure).fieldError('password'), isNotNull);
+      expect(repository.capturedEmail, isNull);
+    },
+  );
 }

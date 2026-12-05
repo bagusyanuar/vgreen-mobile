@@ -1,11 +1,6 @@
 /// Pure backend DTO for an authenticated user payload.
 class AuthUserModel {
-  const AuthUserModel({
-    this.id,
-    this.fullName,
-    this.email,
-    this.role,
-  });
+  const AuthUserModel({this.id, this.fullName, this.email, this.role});
 
   factory AuthUserModel.fromJson(Map<String, dynamic> json) {
     return AuthUserModel(
@@ -22,22 +17,13 @@ class AuthUserModel {
   final String? role;
 
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'full_name': fullName,
-      'email': email,
-      'role': role,
-    };
+    return {'id': id, 'full_name': fullName, 'email': email, 'role': role};
   }
 }
 
 /// Pure backend DTO for the login response payload.
 class AuthSessionModel {
-  const AuthSessionModel({
-    this.user,
-    this.accessToken,
-    this.refreshToken,
-  });
+  const AuthSessionModel({this.user, this.accessToken, this.refreshToken});
 
   factory AuthSessionModel.fromJson(Map<String, dynamic> json) {
     final rawUser = json['user'];

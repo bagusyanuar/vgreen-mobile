@@ -69,158 +69,152 @@ class LoginPage extends ConsumerWidget {
             ),
           ),
           SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
+            child: CustomScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                SliverPadding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 24,
                     vertical: 16,
                   ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight - 32,
-                    ),
-                    child: IntrinsicHeight(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (canPop)
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: _BackCircleButton(
-                                onTap: () => Navigator.of(context).pop(),
-                              ),
-                            )
-                          else
-                            const SizedBox(height: 16),
-                          const SizedBox(height: 20),
-                          Center(
-                            child: Container(
-                              width: 60,
-                              height: 60,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    colorScheme.primary.withValues(alpha: 0.88),
-                                    colorScheme.primary,
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: colorScheme.primary.withValues(
-                                      alpha: 0.22,
-                                    ),
-                                    blurRadius: 18,
-                                    offset: const Offset(0, 8),
-                                  ),
+                  sliver: SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (canPop)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: _BackCircleButton(
+                              onTap: () => Navigator.of(context).pop(),
+                            ),
+                          )
+                        else
+                          const SizedBox(height: 16),
+                        const SizedBox(height: 20),
+                        Center(
+                          child: Container(
+                            width: 60,
+                            height: 60,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  colorScheme.primary.withValues(alpha: 0.88),
+                                  colorScheme.primary,
                                 ],
                               ),
-                              child: Icon(
-                                LucideIcons.zap,
-                                size: 28,
-                                color: colorScheme.onPrimary,
-                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: colorScheme.primary.withValues(
+                                    alpha: 0.22,
+                                  ),
+                                  blurRadius: 18,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              LucideIcons.zap,
+                              size: 28,
+                              color: colorScheme.onPrimary,
                             ),
                           ),
-                          const SizedBox(height: 24),
-                          Text(
-                            'Masuk',
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          'Masuk',
+                          textAlign: TextAlign.center,
+                          style: textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.5,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Text(
+                            'Masuk untuk mulai memetakan dan memantau stasiun charging EV.',
                             textAlign: TextAlign.center,
-                            style: textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.5,
-                              color: colorScheme.onSurface,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              height: 1.45,
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Text(
-                              'Masuk untuk mulai memetakan dan memantau stasiun charging EV.',
-                              textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 32),
+                        LoginFormSection(
+                          isLoading: authState.isLoading,
+                          errorMessage: errorMessage,
+                          onSubmit: (email, password, {required rememberMe}) {
+                            ref
+                                .read(authProvider.notifier)
+                                .login(
+                                  email: email,
+                                  password: password,
+                                  rememberMe: rememberMe,
+                                );
+                          },
+                          onForgotPassword: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Fitur reset kata sandi segera hadir.',
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const Spacer(),
+                        const SizedBox(height: 24),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Belum punya akun?',
                               style: textTheme.bodyMedium?.copyWith(
                                 color: colorScheme.onSurfaceVariant,
-                                height: 1.45,
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 32),
-                          LoginFormSection(
-                            isLoading: authState.isLoading,
-                            errorMessage: errorMessage,
-                            onSubmit:
-                                (email, password, {required rememberMe}) {
-                                  ref
-                                      .read(authProvider.notifier)
-                                      .login(
-                                        email: email,
-                                        password: password,
-                                        rememberMe: rememberMe,
-                                      );
-                                },
-                            onForgotPassword: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Fitur reset kata sandi segera hadir.',
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                          const Spacer(),
-                          const SizedBox(height: 24),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                'Belum punya akun?',
-                                style: textTheme.bodyMedium?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: authState.isLoading
-                                    ? null
-                                    : () {
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'Hubungi admin VGreen untuk aktivasi akun.',
+                            TextButton(
+                              onPressed: authState.isLoading
+                                  ? null
+                                  : () {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Hubungi admin VGreen untuk aktivasi akun.',
+                                              ),
                                             ),
-                                          ),
-                                        );
-                                      },
-                                style: TextButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 4,
-                                  ),
-                                  minimumSize: const Size(0, 40),
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
+                                          );
+                                    },
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 4,
                                 ),
-                                child: Text(
-                                  'Daftar',
-                                  style: textTheme.bodyMedium?.copyWith(
-                                    color: colorScheme.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                minimumSize: const Size(0, 40),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: Text(
+                                'Daftar',
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.primary,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                            ],
-                          ),
-                        ],
-                      ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                );
-              },
+                ),
+              ],
             ),
           ),
         ],

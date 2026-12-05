@@ -7,27 +7,30 @@ import 'package:vgreen_mobile/features/auth/domain/entities/auth_session.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
 
 void main() {
-  test('AuthNotifier transitions from null to AsyncData on mock login', () async {
-    final container = ProviderContainer(
-      overrides: [
-        authRemoteDataSourceProvider.overrideWithValue(
-          const AuthMockDataSourceImpl(latency: Duration.zero),
-        ),
-      ],
-    );
-    addTearDown(container.dispose);
+  test(
+    'AuthNotifier transitions from null to AsyncData on mock login',
+    () async {
+      final container = ProviderContainer(
+        overrides: [
+          authRemoteDataSourceProvider.overrideWithValue(
+            const AuthMockDataSourceImpl(latency: Duration.zero),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    expect(container.read(authProvider), const AsyncData<AuthSession?>(null));
+      expect(container.read(authProvider), const AsyncData<AuthSession?>(null));
 
-    final success = await container
-        .read(authProvider.notifier)
-        .login(email: 'petugas@vgreen.id', password: '123456');
+      final success = await container
+          .read(authProvider.notifier)
+          .login(email: 'petugas@vgreen.id', password: '123456');
 
-    expect(success, isTrue);
-    final state = container.read(authProvider);
-    expect(state.hasValue, isTrue);
-    expect(state.value?.user.email, 'petugas@vgreen.id');
-  });
+      expect(success, isTrue);
+      final state = container.read(authProvider);
+      expect(state.hasValue, isTrue);
+      expect(state.value?.user.email, 'petugas@vgreen.id');
+    },
+  );
 
   test('AuthNotifier sets AsyncError on invalid mock credentials', () async {
     final container = ProviderContainer(

@@ -21,8 +21,14 @@ void main() {
       await tester.tap(find.text('Lewati'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Selamat Datang Kembali'), findsOneWidget);
-      expect(find.text('Masuk Akun Petugas'), findsOneWidget);
+      expect(
+        find.text(
+          'Masuk untuk mulai memetakan dan memantau stasiun charging EV.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Ingat saya'), findsOneWidget);
+      expect(find.text('Daftar'), findsOneWidget);
     },
   );
 }
