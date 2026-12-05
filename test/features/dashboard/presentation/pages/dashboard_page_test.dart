@@ -20,27 +20,35 @@ void main() {
   }
 
   testWidgets(
-    'DashboardPage renders greeting top navbar and 4-item floating bottom navbar',
+    'DashboardPage renders greeting navbar, Bento sections, and 5-tab floating dock',
     (WidgetTester tester) async {
       await tester.pumpWidget(buildSubject());
 
-      expect(find.text('VGreen'), findsNothing);
       expect(find.text('Hai,'), findsOneWidget);
       expect(find.text('Petugas Lapangan'), findsOneWidget);
       expect(find.text('VG'), findsOneWidget);
       expect(find.byKey(const Key('avatar_online_indicator')), findsOneWidget);
       expect(find.byIcon(LucideIcons.bell), findsOneWidget);
 
+      expect(find.text('PENUGASAN AKTIF'), findsOneWidget);
+      expect(find.text('Mulai Survey'), findsOneWidget);
+      expect(find.text('Perlu Survey'), findsAtLeastNWidgets(1));
+      expect(find.text('Perlu Revisi'), findsAtLeastNWidgets(1));
+      expect(find.text('Review Admin'), findsOneWidget);
+      expect(find.text('Antrean Stasiun'), findsOneWidget);
+      expect(find.text('SPKLU Kemang Raya Selatan'), findsOneWidget);
+
       expect(find.text('Dashboard'), findsOneWidget);
-      expect(find.text('Peta'), findsOneWidget);
+      expect(find.text('Peta'), findsNWidgets(2));
+      expect(find.text('Stasiun'), findsOneWidget);
+      expect(find.byIcon(LucideIcons.car), findsOneWidget);
       expect(find.text('Survey'), findsOneWidget);
       expect(find.text('Profile'), findsOneWidget);
-      expect(find.text('Halaman Dashboard'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'DashboardPage avatar tap has no event and bottom navbar switches tabs',
+    'DashboardPage switches all 5 tabs and logs out from Profile',
     (WidgetTester tester) async {
       await tester.pumpWidget(buildSubject());
 
@@ -48,9 +56,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Keluar'), findsNothing);
 
-      await tester.tap(find.text('Peta'));
+      await tester.tap(find.text('Peta').first);
       await tester.pumpAndSettle();
       expect(find.text('Halaman Peta'), findsOneWidget);
+
+      await tester.tap(find.text('Stasiun'));
+      await tester.pumpAndSettle();
+      expect(find.text('Halaman Stasiun'), findsOneWidget);
 
       await tester.tap(find.text('Survey'));
       await tester.pumpAndSettle();
@@ -69,6 +81,20 @@ void main() {
         ),
         findsOneWidget,
       );
+    },
+  );
+
+  testWidgets(
+    'DashboardPage renders cleanly without overflow on narrow Android screens',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildSubject());
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
     },
   );
 }

@@ -2,14 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:vgreen_mobile/core/theme/bento_tokens.dart';
 import 'package:vgreen_mobile/features/auth/domain/entities/auth_session.dart';
 import 'package:vgreen_mobile/features/auth/presentation/pages/login_page.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
+import 'package:vgreen_mobile/features/dashboard/data/datasources/dashboard_mock_data.dart';
+import 'package:vgreen_mobile/features/dashboard/domain/entities/station_task.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_floating_navbar.dart';
+import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_hero_section.dart';
+import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_station_queue_section.dart';
+import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_status_bento_section.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_top_navbar.dart';
 import 'package:vgreen_mobile/shared/widgets/g_button.dart';
 
-/// Main shell page hosting the top navbar, 4 tab placeholders, and the
+/// Main shell page hosting the greeting top navbar, 5 tabs, and the
 /// floating bottom navigation dock.
 class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
@@ -28,6 +34,14 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => const LoginPage()),
       (route) => false,
+    );
+  }
+
+  void _openStationSurveyPreview(StationTask station) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Membuka form survey & foto untuk ${station.name}.'),
+      ),
     );
   }
 
@@ -62,8 +76,20 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   child: IndexedStack(
                     index: _currentIndex,
                     children: [
-                      const _TabPlaceholder(title: 'Halaman Dashboard'),
+                      _DashboardHomeTab(
+                        summary: DashboardMockData.summary,
+                        stations: DashboardMockData.stations,
+                        onStartSurvey: () => _openStationSurveyPreview(
+                          DashboardMockData.summary.priorityStation,
+                        ),
+                        onOpenMap: () => setState(() => _currentIndex = 1),
+                        onOpenStations: () => setState(() => _currentIndex = 2),
+                        onOpenSurveyList: () =>
+                            setState(() => _currentIndex = 3),
+                        onStationTap: _openStationSurveyPreview,
+                      ),
                       const _TabPlaceholder(title: 'Halaman Peta'),
+                      const _TabPlaceholder(title: 'Halaman Stasiun'),
                       const _TabPlaceholder(title: 'Halaman Survey'),
                       _ProfileTabPlaceholder(onLogout: _handleLogout),
                     ],
@@ -83,6 +109,58 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DashboardHomeTab extends StatelessWidget {
+  const _DashboardHomeTab({
+    required this.summary,
+    required this.stations,
+    required this.onStartSurvey,
+    required this.onOpenMap,
+    required this.onOpenStations,
+    required this.onOpenSurveyList,
+    required this.onStationTap,
+  });
+
+  final DashboardSummary summary;
+  final List<StationTask> stations;
+  final VoidCallback onStartSurvey;
+  final VoidCallback onOpenMap;
+  final VoidCallback onOpenStations;
+  final VoidCallback onOpenSurveyList;
+  final ValueChanged<StationTask> onStationTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        BentoTokens.screenPadding,
+        8,
+        BentoTokens.screenPadding,
+        108,
+      ),
+      children: [
+        DashboardHeroSection(
+          summary: summary,
+          onStartSurvey: onStartSurvey,
+          onOpenMap: onOpenMap,
+        ),
+        const SizedBox(height: BentoTokens.gridGap + 4),
+        DashboardStatusBentoSection(
+          summary: summary,
+          onNeedsSurveyTap: onOpenSurveyList,
+          onNeedsRevisionTap: onOpenSurveyList,
+          onPendingReviewTap: onOpenSurveyList,
+        ),
+        const SizedBox(height: 20),
+        DashboardStationQueueSection(
+          stations: stations,
+          onStationTap: onStationTap,
+          onSeeAllTap: onOpenStations,
+        ),
+      ],
     );
   }
 }

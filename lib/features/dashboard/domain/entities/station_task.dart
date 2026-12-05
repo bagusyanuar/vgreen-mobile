@@ -1,0 +1,58 @@
+/// Lifecycle stage of an admin-assigned EV charging station for field survey.
+enum StationSurveyStatus {
+  needsSurvey,
+  needsRevision,
+  pendingReview,
+  approved,
+}
+
+/// Supported EV vehicle segment for a charging station.
+enum StationVehicleType { car, motor, hybrid }
+
+/// Station survey assignment created by Admin for a field officer.
+class StationTask {
+  const StationTask({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.address,
+    required this.distanceLabel,
+    required this.vehicleType,
+    required this.status,
+    required this.hasPhotoDocumentation,
+    this.reviewNote,
+  });
+
+  final String id;
+  final String code;
+  final String name;
+  final String address;
+  final String distanceLabel;
+  final StationVehicleType vehicleType;
+  final StationSurveyStatus status;
+  final bool hasPhotoDocumentation;
+  final String? reviewNote;
+}
+
+/// Summary metrics shown on the officer field dashboard.
+class DashboardSummary {
+  const DashboardSummary({
+    required this.completedCount,
+    required this.totalAssignedCount,
+    required this.newFromAdminCount,
+    required this.needsSurveyCount,
+    required this.needsRevisionCount,
+    required this.pendingReviewCount,
+    required this.priorityStation,
+    required this.upcomingStationCodes,
+  });
+
+  final int completedCount;
+  final int totalAssignedCount;
+  final int newFromAdminCount;
+  final int needsSurveyCount;
+  final int needsRevisionCount;
+  final int pendingReviewCount;
+  final StationTask priorityStation;
+  final List<String> upcomingStationCodes;
+}

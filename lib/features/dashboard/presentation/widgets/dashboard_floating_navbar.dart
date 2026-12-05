@@ -14,7 +14,7 @@ class DashboardNavItem {
   final IconData icon;
 }
 
-/// Floating rounded bottom navigation dock with 4 equal-width tabs,
+/// Floating rounded bottom navigation dock with 5 equal-width tabs,
 /// always-visible bottom labels, and solid primary active tab blocks.
 class DashboardFloatingNavbar extends StatelessWidget {
   const DashboardFloatingNavbar({
@@ -27,6 +27,7 @@ class DashboardFloatingNavbar extends StatelessWidget {
   static const List<DashboardNavItem> defaultItems = [
     DashboardNavItem(label: 'Dashboard', icon: LucideIcons.home),
     DashboardNavItem(label: 'Peta', icon: LucideIcons.mapPin),
+    DashboardNavItem(label: 'Stasiun', icon: LucideIcons.car),
     DashboardNavItem(label: 'Survey', icon: LucideIcons.clipboardList),
     DashboardNavItem(label: 'Profile', icon: LucideIcons.user),
   ];
@@ -44,12 +45,7 @@ class DashboardFloatingNavbar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          BentoTokens.screenPadding,
-          0,
-          BentoTokens.screenPadding,
-          12,
-        ),
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: isDark
@@ -68,7 +64,7 @@ class DashboardFloatingNavbar extends StatelessWidget {
             ],
           ),
           child: Padding(
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.all(5),
             child: Row(
               children: List.generate(items.length, (index) {
                 final item = items[index];
@@ -105,7 +101,7 @@ class _FloatingNavTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    const itemRadius = 14.0;
+    const itemRadius = 15.0;
 
     final foregroundColor = isSelected
         ? colorScheme.onPrimary
@@ -121,7 +117,7 @@ class _FloatingNavTile extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
           decoration: BoxDecoration(
             color: isSelected ? colorScheme.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(itemRadius),
@@ -131,7 +127,7 @@ class _FloatingNavTile extends StatelessWidget {
             children: [
               Icon(
                 item.icon,
-                size: 20,
+                size: 19,
                 color: foregroundColor,
               ),
               const SizedBox(height: 4),
@@ -141,6 +137,7 @@ class _FloatingNavTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: textTheme.labelSmall?.copyWith(
+                  fontSize: 10.5,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                   color: foregroundColor,
                 ),
