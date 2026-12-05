@@ -35,9 +35,10 @@ class DashboardSummary {
     required this.completedCount,
     required this.totalAssignedCount,
     required this.newFromAdminCount,
-    required this.needsSurveyCount,
-    required this.needsRevisionCount,
-    required this.pendingReviewCount,
+    required this.totalStationsCount,
+    required this.liveStationsCount,
+    required this.inProgressStationsCount,
+    required this.surveyStationsCount,
     required this.priorityStation,
     required this.upcomingStationCodes,
   });
@@ -45,9 +46,10 @@ class DashboardSummary {
   final int completedCount;
   final int totalAssignedCount;
   final int newFromAdminCount;
-  final int needsSurveyCount;
-  final int needsRevisionCount;
-  final int pendingReviewCount;
+  final int totalStationsCount;
+  final int liveStationsCount;
+  final int inProgressStationsCount;
+  final int surveyStationsCount;
   final StationTask priorityStation;
   final List<String> upcomingStationCodes;
 }

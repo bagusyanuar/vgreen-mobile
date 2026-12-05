@@ -12,6 +12,7 @@ import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_status_bento_section.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_top_navbar.dart';
 import 'package:vgreen_mobile/features/profile/presentation/pages/profile_page.dart';
+import 'package:vgreen_mobile/features/stations/domain/entities/station.dart';
 import 'package:vgreen_mobile/features/stations/presentation/pages/stations_page.dart';
 
 /// Main shell page hosting the greeting top navbar, shell tabs, and the
@@ -26,9 +27,12 @@ class DashboardPage extends ConsumerStatefulWidget {
 class _DashboardPageState extends ConsumerState<DashboardPage> {
   int _currentIndex = 0;
 
-  void _openStationsPage() {
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const StationsPage()));
+  void _openStationsPage({StationStatus? initialStatus}) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StationsPage(initialStatus: initialStatus),
+      ),
+    );
   }
 
   void _openProfilePage() {
@@ -83,8 +87,15 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                         ),
                         onOpenMap: () => setState(() => _currentIndex = 1),
                         onOpenStations: _openStationsPage,
-                        onOpenSurveyList: () =>
-                            setState(() => _currentIndex = 3),
+                        onOpenLiveStations: () => _openStationsPage(
+                          initialStatus: StationStatus.live,
+                        ),
+                        onOpenInProgressStations: () => _openStationsPage(
+                          initialStatus: StationStatus.inProgress,
+                        ),
+                        onOpenSurveyStations: () => _openStationsPage(
+                          initialStatus: StationStatus.survey,
+                        ),
                         onStationTap: _openStationSurveyPreview,
                       ),
                       const _TabPlaceholder(title: 'Halaman Peta'),
@@ -129,7 +140,9 @@ class _DashboardHomeTab extends StatelessWidget {
     required this.onStartSurvey,
     required this.onOpenMap,
     required this.onOpenStations,
-    required this.onOpenSurveyList,
+    required this.onOpenLiveStations,
+    required this.onOpenInProgressStations,
+    required this.onOpenSurveyStations,
     required this.onStationTap,
   });
 
@@ -138,7 +151,9 @@ class _DashboardHomeTab extends StatelessWidget {
   final VoidCallback onStartSurvey;
   final VoidCallback onOpenMap;
   final VoidCallback onOpenStations;
-  final VoidCallback onOpenSurveyList;
+  final VoidCallback onOpenLiveStations;
+  final VoidCallback onOpenInProgressStations;
+  final VoidCallback onOpenSurveyStations;
   final ValueChanged<StationTask> onStationTap;
 
   @override
@@ -159,9 +174,10 @@ class _DashboardHomeTab extends StatelessWidget {
         const SizedBox(height: BentoTokens.gridGap + 4),
         DashboardStatusBentoSection(
           summary: summary,
-          onNeedsSurveyTap: onOpenSurveyList,
-          onNeedsRevisionTap: onOpenSurveyList,
-          onPendingReviewTap: onOpenSurveyList,
+          onTotalStationsTap: onOpenStations,
+          onLiveTap: onOpenLiveStations,
+          onInProgressTap: onOpenInProgressStations,
+          onSurveyTap: onOpenSurveyStations,
         ),
         const SizedBox(height: 20),
         DashboardStationQueueSection(

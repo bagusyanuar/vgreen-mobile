@@ -1,4 +1,6 @@
 import 'package:vgreen_mobile/features/dashboard/domain/entities/station_task.dart';
+import 'package:vgreen_mobile/features/stations/data/datasources/stations_mock_data.dart';
+import 'package:vgreen_mobile/features/stations/domain/entities/station.dart';
 
 /// Mock station assignments for field-officer dashboard UI preview.
 abstract final class DashboardMockData {
@@ -50,9 +52,16 @@ abstract final class DashboardMockData {
     completedCount: 3,
     totalAssignedCount: 8,
     newFromAdminCount: 2,
-    needsSurveyCount: 5,
-    needsRevisionCount: 1,
-    pendingReviewCount: 4,
+    totalStationsCount: StationsMockData.stations.length,
+    liveStationsCount: StationsMockData.stations
+        .where((s) => s.status == StationStatus.live)
+        .length,
+    inProgressStationsCount: StationsMockData.stations
+        .where((s) => s.status == StationStatus.inProgress)
+        .length,
+    surveyStationsCount: StationsMockData.stations
+        .where((s) => s.status == StationStatus.survey)
+        .length,
     priorityStation: stations[1],
     upcomingStationCodes: const ['ST-04 · Senopati', 'ST-07 · Blok M'],
   );

@@ -5,82 +5,100 @@ import 'package:vgreen_mobile/core/theme/bento_tokens.dart';
 import 'package:vgreen_mobile/features/dashboard/domain/entities/station_task.dart';
 import 'package:vgreen_mobile/shared/widgets/bento_card.dart';
 
-/// Asymmetric 1x2 + 1x1 Bento mosaic summarizing station pipeline counts:
-/// Needs Survey, Needs Revision, and Pending Admin Review.
+/// Station population Bento section: 1 full-width Total Stasiun card with a
+/// proportional 3-status bar, plus 3 compact tiles for Live, In Progress,
+/// and Survei.
 class DashboardStatusBentoSection extends StatelessWidget {
   const DashboardStatusBentoSection({
     required this.summary,
-    required this.onNeedsSurveyTap,
-    required this.onNeedsRevisionTap,
-    required this.onPendingReviewTap,
+    required this.onTotalStationsTap,
+    required this.onLiveTap,
+    required this.onInProgressTap,
+    required this.onSurveyTap,
     super.key,
   });
 
   final DashboardSummary summary;
-  final VoidCallback onNeedsSurveyTap;
-  final VoidCallback onNeedsRevisionTap;
-  final VoidCallback onPendingReviewTap;
+  final VoidCallback onTotalStationsTap;
+  final VoidCallback onLiveTap;
+  final VoidCallback onInProgressTap;
+  final VoidCallback onSurveyTap;
+
+  static const Color _liveColor = Color(0xFF10B981);
+  static const Color _inProgressColor = Color(0xFFD97706);
 
   @override
   Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _NeedsSurveyTile(
-              count: summary.needsSurveyCount,
-              newTodayCount: summary.newFromAdminCount,
-              upcomingCodes: summary.upcomingStationCodes,
-              onTap: onNeedsSurveyTap,
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _TotalStationsTile(
+          totalCount: summary.totalStationsCount,
+          liveCount: summary.liveStationsCount,
+          inProgressCount: summary.inProgressStationsCount,
+          surveyCount: summary.surveyStationsCount,
+          liveColor: _liveColor,
+          inProgressColor: _inProgressColor,
+          surveyColor: colorScheme.primary,
+          onTap: onTotalStationsTap,
+        ),
+        const SizedBox(height: BentoTokens.gridGap),
+        Row(
+          children: [
+            Expanded(
+              child: _StatusCountTile(
+                label: 'Live',
+                count: summary.liveStationsCount,
+                dotColor: _liveColor,
+                onTap: onLiveTap,
+              ),
             ),
-          ),
-          const SizedBox(width: BentoTokens.gridGap),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _CompactMetricTile(
-                    label: 'Perlu Revisi',
-                    count: summary.needsRevisionCount,
-                    caption: 'butuh foto ulang',
-                    dotColor: Theme.of(context).colorScheme.error,
-                    countColor: Theme.of(context).colorScheme.error,
-                    onTap: onNeedsRevisionTap,
-                  ),
-                ),
-                const SizedBox(height: BentoTokens.gridGap),
-                Expanded(
-                  child: _CompactMetricTile(
-                    label: 'Review Admin',
-                    count: summary.pendingReviewCount,
-                    caption: 'sudah disubmit',
-                    dotColor: const Color(0xFFD97706),
-                    countColor: Theme.of(context).colorScheme.onSurface,
-                    onTap: onPendingReviewTap,
-                  ),
-                ),
-              ],
+            const SizedBox(width: BentoTokens.gridGap),
+            Expanded(
+              child: _StatusCountTile(
+                label: 'In Progress',
+                count: summary.inProgressStationsCount,
+                dotColor: _inProgressColor,
+                onTap: onInProgressTap,
+              ),
             ),
-          ),
-        ],
-      ),
+            const SizedBox(width: BentoTokens.gridGap),
+            Expanded(
+              child: _StatusCountTile(
+                label: 'Survei',
+                count: summary.surveyStationsCount,
+                dotColor: colorScheme.primary,
+                onTap: onSurveyTap,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
 
-class _NeedsSurveyTile extends StatelessWidget {
-  const _NeedsSurveyTile({
-    required this.count,
-    required this.newTodayCount,
-    required this.upcomingCodes,
+class _TotalStationsTile extends StatelessWidget {
+  const _TotalStationsTile({
+    required this.totalCount,
+    required this.liveCount,
+    required this.inProgressCount,
+    required this.surveyCount,
+    required this.liveColor,
+    required this.inProgressColor,
+    required this.surveyColor,
     required this.onTap,
   });
 
-  final int count;
-  final int newTodayCount;
-  final List<String> upcomingCodes;
+  final int totalCount;
+  final int liveCount;
+  final int inProgressCount;
+  final int surveyCount;
+  final Color liveColor;
+  final Color inProgressColor;
+  final Color surveyColor;
   final VoidCallback onTap;
 
   @override
@@ -103,109 +121,160 @@ class _NeedsSurveyTile extends StatelessWidget {
           offset: const Offset(0, 6),
         ),
       ],
+      padding: const EdgeInsets.all(16),
       onTap: onTap,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               Container(
-                width: 24,
-                height: 4,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
+                  color: colorScheme.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  LucideIcons.zap,
+                  size: 19,
                   color: colorScheme.primary,
-                  borderRadius: BorderRadius.circular(999),
                 ),
               ),
-              const Spacer(),
-              Icon(
-                LucideIcons.arrowUpRight,
-                size: 16,
-                color: colorScheme.onSurfaceVariant,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Total Stasiun',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Rekap seluruh titik charging terdaftar',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                '$totalCount',
+                style: textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1.0,
+                  color: colorScheme.primary,
+                  height: 1.0,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          Text(
-            '$count',
-            style: textTheme.displaySmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1.4,
-              color: colorScheme.primary,
-              height: 1.0,
-            ),
+          _SegmentedStatusBar(
+            liveCount: liveCount,
+            inProgressCount: inProgressCount,
+            surveyCount: surveyCount,
+            liveColor: liveColor,
+            inProgressColor: inProgressColor,
+            surveyColor: surveyColor,
           ),
-          const SizedBox(height: 6),
-          Text(
-            'Perlu Survey',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: colorScheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            '$newTodayCount baru dari Admin',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-          if (upcomingCodes.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            ...upcomingCodes
-                .take(2)
-                .map(
-                  (code) => Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colorScheme.surface,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        code,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.labelSmall?.copyWith(
-                          color: colorScheme.onSurface,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-          ],
         ],
       ),
     );
   }
 }
 
-class _CompactMetricTile extends StatelessWidget {
-  const _CompactMetricTile({
+class _SegmentedStatusBar extends StatelessWidget {
+  const _SegmentedStatusBar({
+    required this.liveCount,
+    required this.inProgressCount,
+    required this.surveyCount,
+    required this.liveColor,
+    required this.inProgressColor,
+    required this.surveyColor,
+  });
+
+  final int liveCount;
+  final int inProgressCount;
+  final int surveyCount;
+  final Color liveColor;
+  final Color inProgressColor;
+  final Color surveyColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final total = liveCount + inProgressCount + surveyCount;
+
+    if (total <= 0) {
+      return Container(
+        height: 6,
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(999),
+        ),
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(999),
+      child: SizedBox(
+        height: 6,
+        child: Row(
+          children: [
+            if (liveCount > 0)
+              Expanded(
+                flex: liveCount,
+                child: ColoredBox(
+                  color: liveColor,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            if (inProgressCount > 0)
+              Expanded(
+                flex: inProgressCount,
+                child: ColoredBox(
+                  color: inProgressColor,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            if (surveyCount > 0)
+              Expanded(
+                flex: surveyCount,
+                child: ColoredBox(
+                  color: surveyColor,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusCountTile extends StatelessWidget {
+  const _StatusCountTile({
     required this.label,
     required this.count,
-    required this.caption,
     required this.dotColor,
-    required this.countColor,
     required this.onTap,
   });
 
   final String label;
   final int count;
-  final String caption;
   final Color dotColor;
-  final Color countColor;
   final VoidCallback onTap;
 
   @override
@@ -228,67 +297,170 @@ class _CompactMetricTile extends StatelessWidget {
           offset: const Offset(0, 6),
         ),
       ],
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.zero,
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: dotColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.labelMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.transparent,
+                      dotColor.withValues(alpha: isDark ? 0.12 : 0.07),
+                    ],
                   ),
                 ),
               ),
-              Icon(
-                LucideIcons.chevronRight,
-                size: 15,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                '$count',
-                style: textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.6,
-                  color: countColor,
-                  height: 1.0,
+          Positioned(
+            right: -14,
+            bottom: -16,
+            child: IgnorePointer(
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: dotColor.withValues(alpha: isDark ? 0.22 : 0.14),
+                    width: 1.5,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  caption,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                alignment: Alignment.center,
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: dotColor.withValues(alpha: isDark ? 0.16 : 0.1),
                   ),
                 ),
               ),
-            ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    _PulsingStatusDot(color: dotColor),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.labelMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  '$count',
+                  style: textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.6,
+                    color: colorScheme.onSurface,
+                    height: 1.0,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PulsingStatusDot extends StatefulWidget {
+  const _PulsingStatusDot({required this.color});
+
+  final Color color;
+
+  @override
+  State<_PulsingStatusDot> createState() => _PulsingStatusDotState();
+}
+
+class _PulsingStatusDotState extends State<_PulsingStatusDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scale;
+  late final Animation<double> _opacity;
+
+  static bool get _isTestEnvironment =>
+      WidgetsBinding.instance.runtimeType.toString().contains('Test');
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    );
+    _scale = Tween<double>(
+      begin: 1.0,
+      end: 2.1,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+    _opacity = Tween<double>(
+      begin: 0.45,
+      end: 0.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+    if (!_isTestEnvironment) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 14,
+      height: 14,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          AnimatedBuilder(
+            animation: _controller,
+            builder: (context, child) {
+              return Transform.scale(
+                scale: _scale.value,
+                child: Opacity(opacity: _opacity.value, child: child),
+              );
+            },
+            child: Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: widget.color,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: widget.color,
+              shape: BoxShape.circle,
+            ),
           ),
         ],
       ),

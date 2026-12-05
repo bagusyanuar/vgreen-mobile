@@ -13,9 +13,10 @@ import 'package:vgreen_mobile/shared/widgets/g_button.dart';
 /// Full-screen stations directory page with centered title, back button,
 /// search input, Live/In Progress/Survei chips, and fleet type filter.
 class StationsPage extends StatefulWidget {
-  const StationsPage({this.stations, super.key});
+  const StationsPage({this.stations, this.initialStatus, super.key});
 
   final List<Station>? stations;
+  final StationStatus? initialStatus;
 
   @override
   State<StationsPage> createState() => _StationsPageState();
@@ -27,6 +28,12 @@ class _StationsPageState extends State<StationsPage> {
   StationStatus? _selectedStatus;
   StationFleetType? _selectedFleet;
   StationLandOwnership? _selectedOwnership;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedStatus = widget.initialStatus;
+  }
 
   @override
   void dispose() {

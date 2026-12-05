@@ -34,9 +34,10 @@ void main() {
 
       expect(find.text('PENUGASAN AKTIF'), findsOneWidget);
       expect(find.text('Mulai Survey'), findsOneWidget);
-      expect(find.text('Perlu Survey'), findsAtLeastNWidgets(1));
-      expect(find.text('Perlu Revisi'), findsAtLeastNWidgets(1));
-      expect(find.text('Review Admin'), findsOneWidget);
+      expect(find.text('Total Stasiun'), findsOneWidget);
+      expect(find.text('Live'), findsOneWidget);
+      expect(find.text('In Progress'), findsOneWidget);
+      expect(find.text('Survei'), findsOneWidget);
       expect(find.text('Antrean Stasiun'), findsOneWidget);
       expect(find.text('SPKLU Kemang Raya Selatan'), findsOneWidget);
 
