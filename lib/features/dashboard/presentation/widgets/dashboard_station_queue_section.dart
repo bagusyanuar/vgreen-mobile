@@ -74,10 +74,7 @@ class DashboardStationQueueSection extends StatelessWidget {
 }
 
 class _StationTaskCard extends StatelessWidget {
-  const _StationTaskCard({
-    required this.station,
-    required this.onTap,
-  });
+  const _StationTaskCard({required this.station, required this.onTap});
 
   final StationTask station;
   final VoidCallback onTap;

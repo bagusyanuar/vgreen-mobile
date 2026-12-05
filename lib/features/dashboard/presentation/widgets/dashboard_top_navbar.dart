@@ -239,10 +239,7 @@ class _NavbarAvatarButton extends StatelessWidget {
 }
 
 class _OnlineDot extends StatelessWidget {
-  const _OnlineDot({
-    required this.color,
-    required this.ringColor,
-  });
+  const _OnlineDot({required this.color, required this.ringColor});
 
   final Color color;
   final Color ringColor;
@@ -256,10 +253,7 @@ class _OnlineDot extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(
-          color: ringColor,
-          width: 2,
-        ),
+        border: Border.all(color: ringColor, width: 2),
       ),
     );
   }

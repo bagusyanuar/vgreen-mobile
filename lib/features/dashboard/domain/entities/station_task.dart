@@ -1,10 +1,5 @@
 /// Lifecycle stage of an admin-assigned EV charging station for field survey.
-enum StationSurveyStatus {
-  needsSurvey,
-  needsRevision,
-  pendingReview,
-  approved,
-}
+enum StationSurveyStatus { needsSurvey, needsRevision, pendingReview, approved }
 
 /// Supported EV vehicle segment for a charging station.
 enum StationVehicleType { car, motor, hybrid }

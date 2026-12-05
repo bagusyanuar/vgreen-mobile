@@ -61,8 +61,11 @@ Jika menggunakan macOS dan `adb` belum masuk ke `PATH`, gunakan path default And
 # Lihat daftar emulator yang tersedia
 flutter emulators
 
-# Jalankan emulator (contoh: Pixel_8_API_35 atau Medium_Phone_API_37.0)
-flutter emulators --launch Pixel_8_API_35
+# Jalankan emulator dengan cold boot (-no-snapshot-load) agar state GPU/EGL bersih dan tidak mudah freeze
+~/Library/Android/sdk/emulator/emulator -avd Pixel_8_API_35 -no-snapshot-load
+
+# Alternatif launch standar (via quick boot snapshot)
+# flutter emulators --launch Pixel_8_API_35
 ```
 
 Tunggu hingga emulator selesai booting dan masuk ke Home Screen, lalu pastikan perangkat terdeteksi:
@@ -74,9 +77,10 @@ flutter devices
 ### 4. Menjalankan Aplikasi Utama
 
 ```bash
-flutter run
+# Direkomendasikan di macOS Android Emulator (pakai Skia agar hot reload tidak freeze di EGL_emulation)
+flutter run --no-enable-impeller
 ```
-*(Gunakan `-d <device_id>`, misalnya `flutter run -d emulator-5554`, jika ada lebih dari satu perangkat/emulator yang terhubung.)*
+*(Atau gunakan `flutter run` jika di HP fisik. Tambahkan `-d <device_id>`, misalnya `flutter run -d emulator-5554 --no-enable-impeller`, jika ada lebih dari satu perangkat/emulator yang terhubung.)*
 
 #### Kontrol di Terminal `flutter run`:
 - **`r`** (huruf kecil) → **Hot Reload** (update perubahan UI cepat tanpa mengulang state dari awal)
@@ -95,9 +99,9 @@ Jika emulator hang, koneksi service protocol/DDS menolak koneksi (misalnya setel
 ~/Library/Android/sdk/platform-tools/adb kill-server
 ~/Library/Android/sdk/platform-tools/adb start-server
 
-# 3. Nyalakan ulang emulator lalu jalankan app
-flutter emulators --launch Pixel_8_API_35
-flutter run
+# 3. Nyalakan ulang emulator (cold boot) lalu jalankan app dengan Skia
+~/Library/Android/sdk/emulator/emulator -avd Pixel_8_API_35 -no-snapshot-load
+flutter run --no-enable-impeller
 ```
 
 *(Jika muncul error `DartDevelopmentServiceException` / `Connection refused` ke `127.0.0.1`, pastikan VPN/Proxy tidak memblokir loopback atau coba jalankan sementara dengan `flutter run --no-dds`.)*

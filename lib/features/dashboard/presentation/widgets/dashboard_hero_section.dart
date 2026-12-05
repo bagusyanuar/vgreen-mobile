@@ -150,7 +150,6 @@ class DashboardHeroSection extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      flex: 3,
                       child: GButton(
                         label: 'Mulai Survey',
                         size: GButtonSize.medium,
@@ -159,15 +158,13 @@ class DashboardHeroSection extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Expanded(
-                      flex: 2,
-                      child: GButton(
-                        label: 'Peta',
-                        variant: GButtonVariant.outlined,
-                        size: GButtonSize.medium,
-                        leading: const Icon(LucideIcons.mapPin, size: 17),
-                        onPressed: onOpenMap,
-                      ),
+                    GButton(
+                      label: 'Peta',
+                      variant: GButtonVariant.outlined,
+                      size: GButtonSize.medium,
+                      isFullWidth: false,
+                      leading: const Icon(LucideIcons.mapPin, size: 17),
+                      onPressed: onOpenMap,
                     ),
                   ],
                 ),

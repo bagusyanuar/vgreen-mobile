@@ -149,13 +149,18 @@ class GButton extends StatelessWidget {
 
     if (_isIconOnly) return icon!;
 
-    final content = child ?? Text(label!);
+    final content =
+        child ?? Text(label!, maxLines: 1, overflow: TextOverflow.ellipsis);
     if (leading == null) return content;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
-      children: [leading!, const SizedBox(width: 8), content],
+      children: [
+        leading!,
+        const SizedBox(width: 8),
+        Flexible(child: content),
+      ],
     );
   }
 

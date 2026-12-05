@@ -5,10 +5,7 @@ import 'package:vgreen_mobile/core/theme/bento_tokens.dart';
 
 /// Navigation item descriptor for [DashboardFloatingNavbar].
 class DashboardNavItem {
-  const DashboardNavItem({
-    required this.label,
-    required this.icon,
-  });
+  const DashboardNavItem({required this.label, required this.icon});
 
   final String label;
   final IconData icon;
@@ -125,11 +122,7 @@ class _FloatingNavTile extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                item.icon,
-                size: 19,
-                color: foregroundColor,
-              ),
+              Icon(item.icon, size: 19, color: foregroundColor),
               const SizedBox(height: 4),
               Text(
                 item.label,

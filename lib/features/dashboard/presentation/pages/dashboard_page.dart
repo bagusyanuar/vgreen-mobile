@@ -1,10 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:vgreen_mobile/core/theme/bento_tokens.dart';
 import 'package:vgreen_mobile/features/auth/domain/entities/auth_session.dart';
-import 'package:vgreen_mobile/features/auth/presentation/pages/login_page.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vgreen_mobile/features/dashboard/data/datasources/dashboard_mock_data.dart';
 import 'package:vgreen_mobile/features/dashboard/domain/entities/station_task.dart';
@@ -13,9 +11,10 @@ import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_station_queue_section.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_status_bento_section.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_top_navbar.dart';
-import 'package:vgreen_mobile/shared/widgets/g_button.dart';
+import 'package:vgreen_mobile/features/profile/presentation/pages/profile_page.dart';
+import 'package:vgreen_mobile/features/stations/presentation/pages/stations_page.dart';
 
-/// Main shell page hosting the greeting top navbar, 5 tabs, and the
+/// Main shell page hosting the greeting top navbar, shell tabs, and the
 /// floating bottom navigation dock.
 class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
@@ -27,14 +26,14 @@ class DashboardPage extends ConsumerStatefulWidget {
 class _DashboardPageState extends ConsumerState<DashboardPage> {
   int _currentIndex = 0;
 
-  Future<void> _handleLogout() async {
-    await ref.read(authProvider.notifier).logout();
-    if (!mounted) return;
+  void _openStationsPage() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const StationsPage()));
+  }
 
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const LoginPage()),
-      (route) => false,
-    );
+  void _openProfilePage() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const ProfilePage()));
   }
 
   void _openStationSurveyPreview(StationTask station) {
@@ -83,15 +82,15 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                           DashboardMockData.summary.priorityStation,
                         ),
                         onOpenMap: () => setState(() => _currentIndex = 1),
-                        onOpenStations: () => setState(() => _currentIndex = 2),
+                        onOpenStations: _openStationsPage,
                         onOpenSurveyList: () =>
                             setState(() => _currentIndex = 3),
                         onStationTap: _openStationSurveyPreview,
                       ),
                       const _TabPlaceholder(title: 'Halaman Peta'),
-                      const _TabPlaceholder(title: 'Halaman Stasiun'),
+                      const SizedBox.shrink(),
                       const _TabPlaceholder(title: 'Halaman Survey'),
-                      _ProfileTabPlaceholder(onLogout: _handleLogout),
+                      const SizedBox.shrink(),
                     ],
                   ),
                 ),
@@ -104,7 +103,17 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             bottom: 0,
             child: DashboardFloatingNavbar(
               currentIndex: _currentIndex,
-              onTap: (index) => setState(() => _currentIndex = index),
+              onTap: (index) {
+                if (index == 2) {
+                  _openStationsPage();
+                  return;
+                }
+                if (index == 4) {
+                  _openProfilePage();
+                  return;
+                }
+                setState(() => _currentIndex = index);
+              },
             ),
           ),
         ],
@@ -184,55 +193,6 @@ class _TabPlaceholder extends StatelessWidget {
             fontWeight: FontWeight.w700,
             color: colorScheme.onSurface,
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ProfileTabPlaceholder extends StatelessWidget {
-  const _ProfileTabPlaceholder({required this.onLogout});
-
-  final VoidCallback onLogout;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 112),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Halaman Profile',
-              style: textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 16),
-            GButton(
-              label: 'Keluar',
-              variant: GButtonVariant.outlined,
-              size: GButtonSize.medium,
-              isFullWidth: false,
-              leading: Icon(
-                LucideIcons.logOut,
-                size: 18,
-                color: colorScheme.error,
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: colorScheme.error,
-                side: BorderSide(
-                  color: colorScheme.error.withValues(alpha: 0.35),
-                ),
-              ),
-              onPressed: onLogout,
-            ),
-          ],
         ),
       ),
     );

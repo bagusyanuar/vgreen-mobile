@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vgreen_mobile/features/auth/data/datasources/auth_mock_datasource.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:vgreen_mobile/features/profile/presentation/pages/profile_page.dart';
+import 'package:vgreen_mobile/features/stations/presentation/pages/stations_page.dart';
 
 void main() {
   Widget buildSubject() {
@@ -48,7 +50,7 @@ void main() {
   );
 
   testWidgets(
-    'DashboardPage switches all 5 tabs and logs out from Profile',
+    'DashboardPage pushes full-screen StationsPage and switches shell tabs',
     (WidgetTester tester) async {
       await tester.pumpWidget(buildSubject());
 
@@ -56,13 +58,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Keluar'), findsNothing);
 
+      await tester.tap(find.text('Stasiun'));
+      await tester.pumpAndSettle();
+      expect(find.byType(StationsPage), findsOneWidget);
+      expect(find.text('Dashboard'), findsNothing);
+
+      await tester.tap(find.byIcon(LucideIcons.chevronLeft));
+      await tester.pumpAndSettle();
+      expect(find.byType(StationsPage), findsNothing);
+      expect(find.text('Dashboard'), findsOneWidget);
+
       await tester.tap(find.text('Peta').first);
       await tester.pumpAndSettle();
       expect(find.text('Halaman Peta'), findsOneWidget);
-
-      await tester.tap(find.text('Stasiun'));
-      await tester.pumpAndSettle();
-      expect(find.text('Halaman Stasiun'), findsOneWidget);
 
       await tester.tap(find.text('Survey'));
       await tester.pumpAndSettle();
@@ -70,7 +78,8 @@ void main() {
 
       await tester.tap(find.text('Profile'));
       await tester.pumpAndSettle();
-      expect(find.text('Halaman Profile'), findsOneWidget);
+      expect(find.byType(ProfilePage), findsOneWidget);
+      expect(find.text('Profil'), findsOneWidget);
 
       await tester.tap(find.text('Keluar'));
       await tester.pumpAndSettle();
