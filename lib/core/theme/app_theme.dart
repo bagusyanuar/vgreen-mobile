@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 /// Brand color tokens for vgreen_mobile.
 abstract final class AppColors {
   static const Color brandPrimary = Color(0xFF145DFB);
+  static const Color brandPrimaryDark = Color(0xFF3373FF);
+  static const Color brandPrimaryContainerDark = Color(0xFF123488);
+  static const Color brandOnPrimaryContainerDark = Color(0xFFDCE7FF);
 }
 
 /// Material 3 theme configuration for Light and Dark modes.
@@ -18,10 +21,16 @@ abstract final class AppTheme {
   }
 
   static ThemeData get dark {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.brandPrimary,
-      brightness: Brightness.dark,
-    );
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.brandPrimary,
+          brightness: Brightness.dark,
+        ).copyWith(
+          primary: AppColors.brandPrimaryDark,
+          onPrimary: Colors.white,
+          primaryContainer: AppColors.brandPrimaryContainerDark,
+          onPrimaryContainer: AppColors.brandOnPrimaryContainerDark,
+        );
 
     return _buildTheme(colorScheme);
   }

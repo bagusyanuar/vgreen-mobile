@@ -1,8 +1,6 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:vgreen_mobile/core/theme/bento_tokens.dart';
-
 /// Navigation item descriptor for [DashboardFloatingNavbar].
 class DashboardNavItem {
   const DashboardNavItem({required this.label, required this.icon});
@@ -11,8 +9,9 @@ class DashboardNavItem {
   final IconData icon;
 }
 
-/// Floating rounded bottom navigation dock with 5 equal-width tabs,
-/// always-visible bottom labels, and solid primary active tab blocks.
+/// Floating pill-shaped bottom navigation dock with 5 equal-width tabs,
+/// always-visible bottom labels, soft layered shadow, and solid primary active
+/// tab pills.
 class DashboardFloatingNavbar extends StatelessWidget {
   const DashboardFloatingNavbar({
     required this.currentIndex,
@@ -42,21 +41,24 @@ class DashboardFloatingNavbar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: isDark
                 ? colorScheme.surfaceContainerHigh
                 : colorScheme.surface,
-            borderRadius: BorderRadius.circular(BentoTokens.cardRadius),
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.45),
-            ),
+            borderRadius: BorderRadius.circular(999),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.08),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
+                color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.1),
+                blurRadius: 28,
+                spreadRadius: -2,
+                offset: const Offset(0, 10),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
@@ -98,7 +100,7 @@ class _FloatingNavTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    const itemRadius = 15.0;
+    const itemRadius = 999.0;
 
     final foregroundColor = isSelected
         ? colorScheme.onPrimary
@@ -114,7 +116,7 @@ class _FloatingNavTile extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
           decoration: BoxDecoration(
             color: isSelected ? colorScheme.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(itemRadius),
