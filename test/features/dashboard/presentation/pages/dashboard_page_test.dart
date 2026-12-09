@@ -8,6 +8,7 @@ import 'package:vgreen_mobile/features/auth/presentation/providers/auth_provider
 import 'package:vgreen_mobile/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_loading_skeleton.dart';
+import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_page.dart';
 import 'package:vgreen_mobile/features/profile/presentation/pages/profile_page.dart';
 import 'package:vgreen_mobile/features/stations/presentation/pages/stations_page.dart';
 
@@ -106,14 +107,22 @@ void main() {
 
       await tester.tap(find.byTooltip('Monitoring'));
       await tester.pumpAndSettle();
-      expect(find.text('Halaman Monitoring'), findsOneWidget);
+      expect(find.byType(MonitoringPage), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Kembali'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MonitoringPage), findsNothing);
 
       await tester.tap(find.byTooltip('Dashboard'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Lihat semua'));
       await tester.pumpAndSettle();
-      expect(find.text('Halaman Monitoring'), findsOneWidget);
+      expect(find.byType(MonitoringPage), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Kembali'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MonitoringPage), findsNothing);
 
       await tester.tap(find.byTooltip('Profile'));
       await tester.pumpAndSettle();

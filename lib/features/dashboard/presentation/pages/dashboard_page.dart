@@ -11,6 +11,7 @@ import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_station_queue_section.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_status_bento_section.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_top_navbar.dart';
+import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_page.dart';
 import 'package:vgreen_mobile/features/profile/presentation/pages/profile_page.dart';
 import 'package:vgreen_mobile/features/stations/domain/entities/station.dart';
 import 'package:vgreen_mobile/features/stations/presentation/pages/stations_page.dart';
@@ -33,6 +34,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         builder: (_) => StationsPage(initialStatus: initialStatus),
       ),
     );
+  }
+
+  void _openMonitoringPage() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const MonitoringPage()));
   }
 
   void _openProfilePage() {
@@ -95,8 +101,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                           child: _DashboardHomeTab(
                             summary: overview.summary,
                             stations: overview.stations,
-                            onOpenMonitoring: () =>
-                                setState(() => _currentIndex = 2),
+                            onOpenMonitoring: _openMonitoringPage,
                             onOpenStations: _openStationsPage,
                             onOpenLiveStations: () => _openStationsPage(
                               initialStatus: StationStatus.live,
@@ -112,7 +117,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                         ),
                       ),
                       const _TabPlaceholder(title: 'Halaman Peta'),
-                      const _TabPlaceholder(title: 'Halaman Monitoring'),
+                      const SizedBox.shrink(),
                       const SizedBox.shrink(),
                       const SizedBox.shrink(),
                     ],
@@ -128,6 +133,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             child: DashboardFloatingNavbar(
               currentIndex: _currentIndex,
               onTap: (index) {
+                if (index == 2) {
+                  _openMonitoringPage();
+                  return;
+                }
                 if (index == 3) {
                   _openStationsPage();
                   return;

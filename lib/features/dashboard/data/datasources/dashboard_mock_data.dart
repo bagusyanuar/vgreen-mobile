@@ -13,6 +13,12 @@ abstract final class DashboardMockData {
   static final DateTime _otherDay2 = _now.day + 2 <= _daysInMonth
       ? _today.add(const Duration(days: 2))
       : _today.subtract(const Duration(days: 2));
+  static final DateTime _nextMonthDay1 = DateTime(_now.year, _now.month + 1, 5);
+  static final DateTime _nextMonthDay2 = DateTime(
+    _now.year,
+    _now.month + 1,
+    12,
+  );
 
   static final List<StationTask> stations = [
     StationTask(
@@ -70,6 +76,28 @@ abstract final class DashboardMockData {
       status: StationSurveyStatus.pendingReview,
       hasPhotoDocumentation: true,
       scheduledDate: _otherDay2,
+    ),
+    StationTask(
+      id: 'st-11',
+      code: 'ST-11',
+      name: 'VGreen Hub Pondok Indah',
+      address: 'Jl. Metro Pondok Indah No. 10',
+      distanceLabel: '4.5 km',
+      vehicleType: StationVehicleType.hybrid,
+      status: StationSurveyStatus.needsSurvey,
+      hasPhotoDocumentation: false,
+      scheduledDate: _nextMonthDay1,
+    ),
+    StationTask(
+      id: 'st-12',
+      code: 'ST-12',
+      name: 'Swap Station Tebet Eco Park',
+      address: 'Jl. Tebet Barat Raya No. 22',
+      distanceLabel: '3.8 km',
+      vehicleType: StationVehicleType.motor,
+      status: StationSurveyStatus.approved,
+      hasPhotoDocumentation: true,
+      scheduledDate: _nextMonthDay2,
     ),
   ];
 
