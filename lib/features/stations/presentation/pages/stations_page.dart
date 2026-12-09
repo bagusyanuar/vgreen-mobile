@@ -133,7 +133,10 @@ class _StationsPageState extends State<StationsPage> {
       body: SafeArea(
         child: Column(
           children: [
-            StationsTopBar(onBack: () => Navigator.of(context).pop()),
+            StationsTopBar(
+              title: 'Titik EV Charger',
+              onBack: () => Navigator.of(context).pop(),
+            ),
             StationsFilterHeader(
               searchController: _searchController,
               searchQuery: _searchQuery,

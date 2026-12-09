@@ -24,7 +24,7 @@ class DashboardFloatingNavbar extends StatelessWidget {
     DashboardNavItem(label: 'Dashboard', icon: LucideIcons.home),
     DashboardNavItem(label: 'Peta', icon: LucideIcons.mapPin),
     DashboardNavItem(label: 'Monitoring', icon: LucideIcons.activity),
-    DashboardNavItem(label: 'Stasiun', icon: LucideIcons.car),
+    DashboardNavItem(label: 'Stasiun', icon: LucideIcons.evCharger),
     DashboardNavItem(label: 'Profile', icon: LucideIcons.user),
   ];
 

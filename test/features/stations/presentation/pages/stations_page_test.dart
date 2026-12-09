@@ -14,7 +14,7 @@ void main() {
     (WidgetTester tester) async {
       await tester.pumpWidget(buildSubject());
 
-      expect(find.text('Stasiun'), findsOneWidget);
+      expect(find.text('Titik EV Charger'), findsOneWidget);
       expect(find.byIcon(LucideIcons.chevronLeft), findsOneWidget);
       expect(find.byIcon(LucideIcons.search), findsOneWidget);
       expect(find.byIcon(LucideIcons.slidersHorizontal), findsOneWidget);
