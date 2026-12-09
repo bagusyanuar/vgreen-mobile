@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:vgreen_mobile/core/error/exceptions.dart';
-import 'package:vgreen_mobile/core/error/failures.dart';
 import 'package:vgreen_mobile/core/network/api_response.dart';
 import 'package:vgreen_mobile/core/network/auth_interceptor.dart';
 import 'package:vgreen_mobile/core/network/http_error_mapper.dart';
@@ -193,18 +192,9 @@ class ApiClient {
 
     final envelope = ApiResponse<T>.fromJson(raw, fromJsonT);
     if (!envelope.success) {
-      final details =
-          envelope.errors?.details
-              .map((d) => d.toFieldError())
-              .toList(growable: false) ??
-          const <FieldError>[];
-      throw ApiException(
+      throw HttpErrorMapper.fromEnvelope(
         statusCode: response.statusCode,
-        message: envelope.message.isNotEmpty
-            ? envelope.message
-            : 'Permintaan gagal diproses.',
-        code: envelope.errors?.code,
-        details: details,
+        envelope: envelope,
       );
     }
 

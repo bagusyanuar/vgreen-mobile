@@ -66,27 +66,40 @@ abstract final class HttpErrorMapper {
     return toFailure(toAppException(error));
   }
 
+  /// Builds an [ApiException] from a parsed error [ApiResponse] envelope.
+  static ApiException fromEnvelope<T>({
+    int? statusCode,
+    required ApiResponse<T> envelope,
+  }) {
+    final details =
+        envelope.errors?.details
+            .map((d) => d.toFieldError())
+            .toList(growable: false) ??
+        const <FieldError>[];
+    final envelopeCode = envelope.code;
+    final code = (envelopeCode != null && envelopeCode.isNotEmpty)
+        ? envelopeCode
+        : envelope.errors?.code;
+    final message = envelope.message.isNotEmpty
+        ? envelope.message
+        : _defaultMessageForStatus(statusCode);
+
+    return ApiException(
+      statusCode: statusCode,
+      message: message,
+      code: code,
+      details: details,
+    );
+  }
+
   static ApiException _fromResponse(Response<dynamic>? response) {
     final statusCode = response?.statusCode;
     final data = response?.data;
 
     if (data is Map<String, dynamic>) {
-      final envelope = ApiResponse<Object?>.fromJson(data);
-      final details =
-          envelope.errors?.details
-              .map((d) => d.toFieldError())
-              .toList(growable: false) ??
-          const <FieldError>[];
-      final fallbackMessage = _defaultMessageForStatus(statusCode);
-      final message = envelope.message.isNotEmpty
-          ? envelope.message
-          : fallbackMessage;
-
-      return ApiException(
+      return fromEnvelope(
         statusCode: statusCode,
-        message: message,
-        code: envelope.errors?.code,
-        details: details,
+        envelope: ApiResponse<Object?>.fromJson(data),
       );
     }
 

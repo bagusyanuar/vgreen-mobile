@@ -171,6 +171,67 @@ void main() {
       );
     });
 
+    test('maps V-Green SSI 422 Laravel validation error via DioException to ValidationFailure', () async {
+      final dio = Dio()
+        ..httpClientAdapter = _FakeAdapter(
+          (_) => _jsonBody({
+            'success': false,
+            'code': 'validation_error',
+            'message': 'Email wajib diisi.',
+            'data': null,
+            'errors': {
+              'email': ['Email wajib diisi.'],
+              'password': ['Kata sandi wajib diisi.'],
+            },
+          }, 422),
+        );
+      final client = ApiClient(dio);
+
+      try {
+        await client.post<Object?>('/auth/login', data: {});
+        fail('Expected ApiException to be thrown');
+      } on ApiException catch (exception) {
+        final failure = HttpErrorMapper.toFailure(exception);
+        expect(failure, isA<ValidationFailure>());
+        final validationFailure = failure as ValidationFailure;
+        expect(validationFailure.code, 'validation_error');
+        expect(validationFailure.fieldError('email'), 'Email wajib diisi.');
+        expect(
+          validationFailure.fieldError('password'),
+          'Kata sandi wajib diisi.',
+        );
+      }
+    });
+
+    test(
+      'preserves root error code on 403 domain error without errors map',
+      () async {
+        final dio = Dio()
+          ..httpClientAdapter = _FakeAdapter(
+            (_) => _jsonBody({
+              'success': false,
+              'code': 'station_not_assigned',
+              'message': 'Anda tidak memiliki hak akses untuk stasiun ini.',
+              'data': null,
+            }, 403),
+          );
+        final client = ApiClient(dio);
+
+        try {
+          await client.get<Object?>('/stations/st-1');
+          fail('Expected ApiException to be thrown');
+        } on ApiException catch (exception) {
+          final failure = HttpErrorMapper.toFailure(exception);
+          expect(failure, isA<ForbiddenFailure>());
+          expect(failure.code, 'station_not_assigned');
+          expect(
+            failure.message,
+            'Anda tidak memiliki hak akses untuk stasiun ini.',
+          );
+        }
+      },
+    );
+
     test('throws ApiException on 200 when success is false', () async {
       final dio = Dio()
         ..httpClientAdapter = _FakeAdapter(

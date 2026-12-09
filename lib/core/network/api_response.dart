@@ -7,15 +7,21 @@ class PaginationMeta {
     required this.limit,
     required this.total,
     this.totalPages,
+    this.unreadCount,
   });
 
   factory PaginationMeta.fromJson(Map<String, dynamic> json) {
     return PaginationMeta(
-      page: (json['page'] as num?)?.toInt() ?? 1,
-      limit: (json['limit'] as num?)?.toInt() ?? 20,
+      page:
+          (json['current_page'] as num? ?? json['page'] as num?)?.toInt() ?? 1,
+      limit: (json['per_page'] as num? ?? json['limit'] as num?)?.toInt() ?? 20,
       total: (json['total'] as num?)?.toInt() ?? 0,
-      totalPages: (json['total_pages'] as num? ?? json['totalPages'] as num?)
-          ?.toInt(),
+      totalPages:
+          (json['last_page'] as num? ??
+                  json['total_pages'] as num? ??
+                  json['totalPages'] as num?)
+              ?.toInt(),
+      unreadCount: (json['unread_count'] as num?)?.toInt(),
     );
   }
 
@@ -23,6 +29,7 @@ class PaginationMeta {
   final int limit;
   final int total;
   final int? totalPages;
+  final int? unreadCount;
 }
 
 /// Single error item inside `errors.details`.
@@ -56,11 +63,38 @@ class ApiError {
 
   factory ApiError.fromJson(Map<String, dynamic> json) {
     final rawDetails = json['details'];
-    final details = rawDetails is List
-        ? rawDetails.map(ApiErrorDetail.fromDynamic).toList(growable: false)
-        : const <ApiErrorDetail>[];
+    if (rawDetails is List) {
+      final details = rawDetails
+          .map(ApiErrorDetail.fromDynamic)
+          .toList(growable: false);
+      return ApiError(code: json['code']?.toString(), details: details);
+    }
 
-    return ApiError(code: json['code']?.toString(), details: details);
+    String? code;
+    final details = <ApiErrorDetail>[];
+    for (final entry in json.entries) {
+      final value = entry.value;
+      if (value is List) {
+        for (final item in value) {
+          if (item != null) {
+            details.add(
+              ApiErrorDetail(field: entry.key, message: item.toString()),
+            );
+          }
+        }
+      } else if (entry.key == 'code' && value is String) {
+        code = value;
+      } else if (value != null) {
+        details.add(
+          ApiErrorDetail(field: entry.key, message: value.toString()),
+        );
+      }
+    }
+
+    return ApiError(
+      code: code,
+      details: List<ApiErrorDetail>.unmodifiable(details),
+    );
   }
 
   final String? code;
@@ -68,10 +102,11 @@ class ApiError {
 }
 
 /// Standard backend response envelope:
-/// `{ "success": bool, "message": String, "data": T?, "meta": ..., "errors": ... }`.
+/// `{ "success": bool, "code": String?, "message": String, "data": T?, "meta": ..., "errors": ... }`.
 class ApiResponse<T> {
   const ApiResponse({
     required this.success,
+    this.code,
     required this.message,
     this.data,
     this.meta,
@@ -98,18 +133,20 @@ class ApiResponse<T> {
 
     return ApiResponse<T>(
       success: json['success'] as bool? ?? false,
+      code: json['code']?.toString(),
       message: json['message']?.toString() ?? '',
       data: parsedData,
-      meta: rawMeta is Map<String, dynamic>
-          ? PaginationMeta.fromJson(rawMeta)
+      meta: rawMeta is Map
+          ? PaginationMeta.fromJson(Map<String, dynamic>.from(rawMeta))
           : null,
-      errors: rawErrors is Map<String, dynamic>
-          ? ApiError.fromJson(rawErrors)
+      errors: rawErrors is Map
+          ? ApiError.fromJson(Map<String, dynamic>.from(rawErrors))
           : null,
     );
   }
 
   final bool success;
+  final String? code;
   final String message;
   final T? data;
   final PaginationMeta? meta;
