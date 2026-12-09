@@ -7,6 +7,7 @@ import 'package:vgreen_mobile/features/dashboard/domain/entities/station_task.da
 import 'package:vgreen_mobile/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_loading_skeleton.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/station_task_card.dart';
+import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_detail_page.dart';
 import 'package:vgreen_mobile/features/stations/presentation/widgets/stations_top_bar.dart';
 import 'package:vgreen_mobile/shared/widgets/bento_card.dart';
 import 'package:vgreen_mobile/shared/widgets/g_badge.dart';
@@ -266,9 +267,9 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
   }
 
   void _openStationPreview(StationTask station) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Membuka form survey & foto untuk ${station.name}.'),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MonitoringDetailPage(station: station),
       ),
     );
   }

@@ -11,6 +11,7 @@ import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_station_queue_section.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_status_bento_section.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_top_navbar.dart';
+import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_detail_page.dart';
 import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_page.dart';
 import 'package:vgreen_mobile/features/profile/presentation/pages/profile_page.dart';
 import 'package:vgreen_mobile/features/stations/domain/entities/station.dart';
@@ -47,9 +48,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   }
 
   void _openStationSurveyPreview(StationTask station) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Membuka form survey & foto untuk ${station.name}.'),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MonitoringDetailPage(station: station),
       ),
     );
   }
