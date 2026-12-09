@@ -9,9 +9,9 @@ class DashboardNavItem {
   final IconData icon;
 }
 
-/// Floating pill-shaped bottom navigation dock with 5 equal-width tabs,
-/// always-visible bottom labels, soft layered shadow, and solid primary active
-/// tab pills.
+/// Floating pill-shaped bottom navigation dock with 5 equal-width icon-only
+/// tabs, semantic tooltips, soft layered shadow, and solid primary active tab
+/// pills.
 class DashboardFloatingNavbar extends StatelessWidget {
   const DashboardFloatingNavbar({
     required this.currentIndex,
@@ -23,8 +23,8 @@ class DashboardFloatingNavbar extends StatelessWidget {
   static const List<DashboardNavItem> defaultItems = [
     DashboardNavItem(label: 'Dashboard', icon: LucideIcons.home),
     DashboardNavItem(label: 'Peta', icon: LucideIcons.mapPin),
+    DashboardNavItem(label: 'Monitoring', icon: LucideIcons.activity),
     DashboardNavItem(label: 'Stasiun', icon: LucideIcons.car),
-    DashboardNavItem(label: 'Survey', icon: LucideIcons.clipboardList),
     DashboardNavItem(label: 'Profile', icon: LucideIcons.user),
   ];
 
@@ -99,45 +99,36 @@ class _FloatingNavTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
     const itemRadius = 999.0;
 
     final foregroundColor = isSelected
         ? colorScheme.onPrimary
         : colorScheme.onSurfaceVariant;
 
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(itemRadius),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(itemRadius),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
-          decoration: BoxDecoration(
-            color: isSelected ? colorScheme.primary : Colors.transparent,
+    return Tooltip(
+      message: item.label,
+      child: Semantics(
+        label: item.label,
+        button: true,
+        selected: isSelected,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(itemRadius),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
             borderRadius: BorderRadius.circular(itemRadius),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(item.icon, size: 19, color: foregroundColor),
-              const SizedBox(height: 4),
-              Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: textTheme.labelSmall?.copyWith(
-                  fontSize: 10.5,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: foregroundColor,
-                ),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: isSelected ? colorScheme.primary : Colors.transparent,
+                borderRadius: BorderRadius.circular(itemRadius),
               ),
-            ],
+              child: Icon(item.icon, size: 22, color: foregroundColor),
+            ),
           ),
         ),
       ),

@@ -4,7 +4,17 @@ import 'package:vgreen_mobile/features/stations/domain/entities/station.dart';
 
 /// Mock station assignments for field-officer dashboard UI preview.
 abstract final class DashboardMockData {
-  static const List<StationTask> stations = [
+  static final DateTime _now = DateTime.now();
+  static final DateTime _today = DateTime(_now.year, _now.month, _now.day);
+  static final int _daysInMonth = DateTime(_now.year, _now.month + 1, 0).day;
+  static final DateTime _otherDay1 = _now.day < _daysInMonth
+      ? _today.add(const Duration(days: 1))
+      : _today.subtract(const Duration(days: 1));
+  static final DateTime _otherDay2 = _now.day + 2 <= _daysInMonth
+      ? _today.add(const Duration(days: 2))
+      : _today.subtract(const Duration(days: 2));
+
+  static final List<StationTask> stations = [
     StationTask(
       id: 'st-01',
       code: 'ST-01',
@@ -14,6 +24,7 @@ abstract final class DashboardMockData {
       vehicleType: StationVehicleType.car,
       status: StationSurveyStatus.needsRevision,
       hasPhotoDocumentation: true,
+      scheduledDate: _today,
       reviewNote: 'Foto tampak depan buram, mohon ambil ulang',
     ),
     StationTask(
@@ -25,6 +36,18 @@ abstract final class DashboardMockData {
       vehicleType: StationVehicleType.hybrid,
       status: StationSurveyStatus.needsSurvey,
       hasPhotoDocumentation: false,
+      scheduledDate: _today,
+    ),
+    StationTask(
+      id: 'st-05',
+      code: 'ST-05',
+      name: 'SPKLU Kuningan City P1',
+      address: 'Jl. Prof. DR. Satrio Kav. 18, Setiabudi',
+      distanceLabel: '2.1 km',
+      vehicleType: StationVehicleType.car,
+      status: StationSurveyStatus.approved,
+      hasPhotoDocumentation: true,
+      scheduledDate: _today,
     ),
     StationTask(
       id: 'st-07',
@@ -35,6 +58,7 @@ abstract final class DashboardMockData {
       vehicleType: StationVehicleType.motor,
       status: StationSurveyStatus.needsSurvey,
       hasPhotoDocumentation: false,
+      scheduledDate: _otherDay1,
     ),
     StationTask(
       id: 'st-09',
@@ -45,6 +69,7 @@ abstract final class DashboardMockData {
       vehicleType: StationVehicleType.car,
       status: StationSurveyStatus.pendingReview,
       hasPhotoDocumentation: true,
+      scheduledDate: _otherDay2,
     ),
   ];
 

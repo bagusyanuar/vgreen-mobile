@@ -6,25 +6,48 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vgreen_mobile/features/auth/data/datasources/auth_mock_datasource.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:vgreen_mobile/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_loading_skeleton.dart';
 import 'package:vgreen_mobile/features/profile/presentation/pages/profile_page.dart';
 import 'package:vgreen_mobile/features/stations/presentation/pages/stations_page.dart';
 
 void main() {
-  Widget buildSubject() {
+  Widget buildSubject({Duration dashboardDelay = Duration.zero}) {
     return ProviderScope(
       overrides: [
         authRemoteDataSourceProvider.overrideWithValue(
           const AuthMockDataSourceImpl(latency: Duration.zero),
         ),
+        dashboardMockDelayProvider.overrideWithValue(dashboardDelay),
       ],
       child: const MaterialApp(home: DashboardPage()),
     );
   }
 
   testWidgets(
+    'DashboardPage shows skeleton while loading and renders content after delay',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        buildSubject(dashboardDelay: const Duration(milliseconds: 400)),
+      );
+
+      expect(find.byType(DashboardLoadingSkeleton), findsOneWidget);
+      expect(find.text('Total Stasiun'), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+
+      expect(find.byType(DashboardLoadingSkeleton), findsNothing);
+      expect(find.text('Total Stasiun'), findsOneWidget);
+      expect(find.text('Jadwal Monitoring'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'DashboardPage renders greeting navbar, Bento sections, and 5-tab floating dock',
     (WidgetTester tester) async {
       await tester.pumpWidget(buildSubject());
+      await tester.pump();
 
       expect(find.text('Hai,'), findsOneWidget);
       expect(find.text('Petugas Lapangan'), findsOneWidget);
@@ -32,21 +55,28 @@ void main() {
       expect(find.byKey(const Key('avatar_online_indicator')), findsOneWidget);
       expect(find.byIcon(LucideIcons.bell), findsOneWidget);
 
-      expect(find.text('PENUGASAN AKTIF'), findsOneWidget);
-      expect(find.text('Mulai Survey'), findsOneWidget);
+      expect(find.text('PENUGASAN AKTIF'), findsNothing);
+      expect(find.text('Mulai Survey'), findsNothing);
       expect(find.text('Total Stasiun'), findsOneWidget);
       expect(find.text('Live'), findsOneWidget);
       expect(find.text('In Progress'), findsOneWidget);
-      expect(find.text('Survei'), findsOneWidget);
-      expect(find.text('Antrean Stasiun'), findsOneWidget);
+      expect(find.text('On Hold'), findsOneWidget);
+      expect(find.text('Jadwal Monitoring'), findsOneWidget);
+      expect(find.text('3 Titik'), findsOneWidget);
+      expect(find.text('Disetujui'), findsOneWidget);
       expect(find.text('SPKLU Kemang Raya Selatan'), findsOneWidget);
 
-      expect(find.text('Dashboard'), findsOneWidget);
-      expect(find.text('Peta'), findsNWidgets(2));
-      expect(find.text('Stasiun'), findsOneWidget);
-      expect(find.byIcon(LucideIcons.car), findsOneWidget);
-      expect(find.text('Survey'), findsOneWidget);
-      expect(find.text('Profile'), findsOneWidget);
+      expect(find.byIcon(LucideIcons.home), findsOneWidget);
+      expect(find.byIcon(LucideIcons.mapPin), findsAtLeastNWidgets(1));
+      expect(find.byIcon(LucideIcons.activity), findsOneWidget);
+      expect(find.byIcon(LucideIcons.car), findsAtLeastNWidgets(1));
+      expect(find.byIcon(LucideIcons.user), findsOneWidget);
+      expect(find.byTooltip('Dashboard'), findsOneWidget);
+      expect(find.byTooltip('Peta'), findsOneWidget);
+      expect(find.byTooltip('Monitoring'), findsOneWidget);
+      expect(find.byTooltip('Stasiun'), findsOneWidget);
+      expect(find.byTooltip('Profile'), findsOneWidget);
+      expect(find.text('Dashboard'), findsNothing);
     },
   );
 
@@ -54,30 +84,38 @@ void main() {
     'DashboardPage pushes full-screen StationsPage and switches shell tabs',
     (WidgetTester tester) async {
       await tester.pumpWidget(buildSubject());
+      await tester.pump();
 
       await tester.tap(find.text('VG'));
       await tester.pumpAndSettle();
       expect(find.text('Keluar'), findsNothing);
 
-      await tester.tap(find.text('Stasiun'));
+      await tester.tap(find.byTooltip('Stasiun'));
       await tester.pumpAndSettle();
       expect(find.byType(StationsPage), findsOneWidget);
-      expect(find.text('Dashboard'), findsNothing);
+      expect(find.byTooltip('Dashboard'), findsNothing);
 
       await tester.tap(find.byIcon(LucideIcons.chevronLeft));
       await tester.pumpAndSettle();
       expect(find.byType(StationsPage), findsNothing);
-      expect(find.text('Dashboard'), findsOneWidget);
+      expect(find.byTooltip('Dashboard'), findsOneWidget);
 
-      await tester.tap(find.text('Peta').first);
+      await tester.tap(find.byTooltip('Peta'));
       await tester.pumpAndSettle();
       expect(find.text('Halaman Peta'), findsOneWidget);
 
-      await tester.tap(find.text('Survey'));
+      await tester.tap(find.byTooltip('Monitoring'));
       await tester.pumpAndSettle();
-      expect(find.text('Halaman Survey'), findsOneWidget);
+      expect(find.text('Halaman Monitoring'), findsOneWidget);
 
-      await tester.tap(find.text('Profile'));
+      await tester.tap(find.byTooltip('Dashboard'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Lihat semua'));
+      await tester.pumpAndSettle();
+      expect(find.text('Halaman Monitoring'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Profile'));
       await tester.pumpAndSettle();
       expect(find.byType(ProfilePage), findsOneWidget);
       expect(find.text('Profil'), findsOneWidget);

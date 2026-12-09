@@ -7,7 +7,7 @@ import 'package:vgreen_mobile/shared/widgets/bento_card.dart';
 
 /// Station population Bento section: 1 full-width Total Stasiun card with a
 /// proportional 3-status bar, plus 3 compact tiles for Live, In Progress,
-/// and Survei.
+/// and On Hold.
 class DashboardStatusBentoSection extends StatelessWidget {
   const DashboardStatusBentoSection({
     required this.summary,
@@ -41,7 +41,7 @@ class DashboardStatusBentoSection extends StatelessWidget {
           surveyCount: summary.surveyStationsCount,
           liveColor: _liveColor,
           inProgressColor: _inProgressColor,
-          surveyColor: colorScheme.primary,
+          surveyColor: colorScheme.error,
           onTap: onTotalStationsTap,
         ),
         const SizedBox(height: BentoTokens.gridGap),
@@ -67,9 +67,9 @@ class DashboardStatusBentoSection extends StatelessWidget {
             const SizedBox(width: BentoTokens.gridGap),
             Expanded(
               child: _StatusCountTile(
-                label: 'Survei',
+                label: 'On Hold',
                 count: summary.surveyStationsCount,
-                dotColor: colorScheme.primary,
+                dotColor: colorScheme.error,
                 onTap: onSurveyTap,
               ),
             ),

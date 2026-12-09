@@ -4,10 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vgreen_mobile/core/theme/bento_tokens.dart';
 import 'package:vgreen_mobile/features/auth/domain/entities/auth_session.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
-import 'package:vgreen_mobile/features/dashboard/data/datasources/dashboard_mock_data.dart';
 import 'package:vgreen_mobile/features/dashboard/domain/entities/station_task.dart';
+import 'package:vgreen_mobile/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_floating_navbar.dart';
-import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_hero_section.dart';
+import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_loading_skeleton.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_station_queue_section.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_status_bento_section.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_top_navbar.dart';
@@ -52,6 +52,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final authState = ref.watch(authProvider);
+    final overviewAsync = ref.watch(dashboardOverviewProvider);
     final user = switch (authState) {
       AsyncData<AuthSession?>(:final value) => value?.user,
       _ => null,
@@ -79,28 +80,40 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   child: IndexedStack(
                     index: _currentIndex,
                     children: [
-                      _DashboardHomeTab(
-                        summary: DashboardMockData.summary,
-                        stations: DashboardMockData.stations,
-                        onStartSurvey: () => _openStationSurveyPreview(
-                          DashboardMockData.summary.priorityStation,
+                      overviewAsync.when(
+                        skipLoadingOnRefresh: false,
+                        loading: () => const DashboardLoadingSkeleton(),
+                        error: (_, _) => DashboardErrorView(
+                          onRetry: () =>
+                              ref.invalidate(dashboardOverviewProvider),
                         ),
-                        onOpenMap: () => setState(() => _currentIndex = 1),
-                        onOpenStations: _openStationsPage,
-                        onOpenLiveStations: () => _openStationsPage(
-                          initialStatus: StationStatus.live,
+                        data: (overview) => RefreshIndicator(
+                          onRefresh: () async {
+                            ref.invalidate(dashboardOverviewProvider);
+                            await ref.read(dashboardOverviewProvider.future);
+                          },
+                          child: _DashboardHomeTab(
+                            summary: overview.summary,
+                            stations: overview.stations,
+                            onOpenMonitoring: () =>
+                                setState(() => _currentIndex = 2),
+                            onOpenStations: _openStationsPage,
+                            onOpenLiveStations: () => _openStationsPage(
+                              initialStatus: StationStatus.live,
+                            ),
+                            onOpenInProgressStations: () => _openStationsPage(
+                              initialStatus: StationStatus.inProgress,
+                            ),
+                            onOpenSurveyStations: () => _openStationsPage(
+                              initialStatus: StationStatus.survey,
+                            ),
+                            onStationTap: _openStationSurveyPreview,
+                          ),
                         ),
-                        onOpenInProgressStations: () => _openStationsPage(
-                          initialStatus: StationStatus.inProgress,
-                        ),
-                        onOpenSurveyStations: () => _openStationsPage(
-                          initialStatus: StationStatus.survey,
-                        ),
-                        onStationTap: _openStationSurveyPreview,
                       ),
                       const _TabPlaceholder(title: 'Halaman Peta'),
+                      const _TabPlaceholder(title: 'Halaman Monitoring'),
                       const SizedBox.shrink(),
-                      const _TabPlaceholder(title: 'Halaman Survey'),
                       const SizedBox.shrink(),
                     ],
                   ),
@@ -115,7 +128,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             child: DashboardFloatingNavbar(
               currentIndex: _currentIndex,
               onTap: (index) {
-                if (index == 2) {
+                if (index == 3) {
                   _openStationsPage();
                   return;
                 }
@@ -137,8 +150,7 @@ class _DashboardHomeTab extends StatelessWidget {
   const _DashboardHomeTab({
     required this.summary,
     required this.stations,
-    required this.onStartSurvey,
-    required this.onOpenMap,
+    required this.onOpenMonitoring,
     required this.onOpenStations,
     required this.onOpenLiveStations,
     required this.onOpenInProgressStations,
@@ -148,8 +160,7 @@ class _DashboardHomeTab extends StatelessWidget {
 
   final DashboardSummary summary;
   final List<StationTask> stations;
-  final VoidCallback onStartSurvey;
-  final VoidCallback onOpenMap;
+  final VoidCallback onOpenMonitoring;
   final VoidCallback onOpenStations;
   final VoidCallback onOpenLiveStations;
   final VoidCallback onOpenInProgressStations;
@@ -159,6 +170,7 @@ class _DashboardHomeTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(
         BentoTokens.screenPadding,
         8,
@@ -166,12 +178,6 @@ class _DashboardHomeTab extends StatelessWidget {
         108,
       ),
       children: [
-        DashboardHeroSection(
-          summary: summary,
-          onStartSurvey: onStartSurvey,
-          onOpenMap: onOpenMap,
-        ),
-        const SizedBox(height: BentoTokens.gridGap + 4),
         DashboardStatusBentoSection(
           summary: summary,
           onTotalStationsTap: onOpenStations,
@@ -183,7 +189,7 @@ class _DashboardHomeTab extends StatelessWidget {
         DashboardStationQueueSection(
           stations: stations,
           onStationTap: onStationTap,
-          onSeeAllTap: onOpenStations,
+          onSeeAllTap: onOpenMonitoring,
         ),
       ],
     );

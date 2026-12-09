@@ -15,6 +15,7 @@ class StationTask {
     required this.vehicleType,
     required this.status,
     required this.hasPhotoDocumentation,
+    required this.scheduledDate,
     this.reviewNote,
   });
 
@@ -26,6 +27,7 @@ class StationTask {
   final StationVehicleType vehicleType;
   final StationSurveyStatus status;
   final bool hasPhotoDocumentation;
+  final DateTime scheduledDate;
   final String? reviewNote;
 }
 
@@ -52,4 +54,12 @@ class DashboardSummary {
   final int surveyStationsCount;
   final StationTask priorityStation;
   final List<String> upcomingStationCodes;
+}
+
+/// Combined payload for the field officer dashboard screen.
+class DashboardOverview {
+  const DashboardOverview({required this.summary, required this.stations});
+
+  final DashboardSummary summary;
+  final List<StationTask> stations;
 }

@@ -88,7 +88,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
 
-      expect(find.text('Dashboard'), findsOneWidget);
+      expect(find.byTooltip('Dashboard'), findsOneWidget);
       expect(find.text('Masuk'), findsNothing);
     },
   );
