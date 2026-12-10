@@ -8,10 +8,17 @@ import 'package:vgreen_mobile/features/onboarding/presentation/widgets/onboardin
 
 /// Branding carousel shown after the splash screen before login.
 class OnboardingPage extends StatefulWidget {
-  const OnboardingPage({required this.nextPageBuilder, super.key});
+  const OnboardingPage({
+    required this.nextPageBuilder,
+    this.onCompleted,
+    super.key,
+  });
 
   /// Builder for the destination page (LoginPage) when onboarding completes.
   final WidgetBuilder nextPageBuilder;
+
+  /// Optional callback invoked when the user finishes or skips onboarding.
+  final Future<void> Function()? onCompleted;
 
   @override
   State<OnboardingPage> createState() => _OnboardingPageState();
@@ -62,7 +69,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
     super.dispose();
   }
 
-  void _goToNextPage() {
+  Future<void> _goToNextPage() async {
+    await widget.onCompleted?.call();
+    if (!mounted) return;
     Navigator.of(
       context,
     ).pushReplacement(MaterialPageRoute<void>(builder: widget.nextPageBuilder));

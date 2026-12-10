@@ -9,10 +9,9 @@ import 'package:vgreen_mobile/features/auth/domain/repositories/auth_repository.
 /// Concrete [AuthRepository] bridging [AuthRemoteDataSource] and [TokenStorage].
 class AuthRepositoryImpl implements AuthRepository {
   const AuthRepositoryImpl({
-    required AuthRemoteDataSource remoteDataSource,
-    required TokenStorage tokenStorage,
-  }) : _remoteDataSource = remoteDataSource,
-       _tokenStorage = tokenStorage;
+    required this._remoteDataSource,
+    required this._tokenStorage,
+  });
 
   final AuthRemoteDataSource _remoteDataSource;
   final TokenStorage _tokenStorage;
@@ -33,7 +32,7 @@ class AuthRepositoryImpl implements AuthRepository {
       if (session.accessToken.isNotEmpty) {
         await _tokenStorage.saveTokens(
           accessToken: session.accessToken,
-          refreshToken: rememberMe ? session.refreshToken : null,
+          refreshToken: session.refreshToken,
         );
       }
 

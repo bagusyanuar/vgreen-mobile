@@ -1,4 +1,5 @@
 import 'package:vgreen_mobile/core/error/exceptions.dart';
+import 'package:vgreen_mobile/core/network/auth_interceptor.dart';
 import 'package:vgreen_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:vgreen_mobile/features/auth/data/models/auth_session_model.dart';
 
@@ -47,6 +48,19 @@ class AuthMockDataSourceImpl implements AuthRemoteDataSource {
       ),
       accessToken: 'mock-access-token-vgreen-001',
       refreshToken: 'mock-refresh-token-vgreen-001',
+    );
+  }
+
+  @override
+  Future<RefreshedTokens?> refreshToken(String refreshToken) async {
+    if (latency > Duration.zero) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    if (refreshToken.isEmpty) return null;
+
+    return const RefreshedTokens(
+      accessToken: 'mock-access-token-vgreen-refreshed',
+      refreshToken: 'mock-refresh-token-vgreen-refreshed',
     );
   }
 

@@ -23,6 +23,9 @@ class _ThrowingAuthDataSource implements AuthRemoteDataSource {
   }
 
   @override
+  Future<RefreshedTokens?> refreshToken(String refreshToken) async => null;
+
+  @override
   Future<void> logout() async {}
 }
 
@@ -51,7 +54,7 @@ void main() {
   );
 
   test(
-    'AuthRepositoryImpl omits refreshToken when rememberMe is false',
+    'AuthRepositoryImpl persists refreshToken even when rememberMe is false',
     () async {
       final tokenStorage = InMemoryTokenStorage();
       final repository = AuthRepositoryImpl(
@@ -59,14 +62,15 @@ void main() {
         tokenStorage: tokenStorage,
       );
 
-      await repository.login(
+      final result = await repository.login(
         email: 'petugas@vgreen.id',
         password: '123456',
         rememberMe: false,
       );
 
-      expect(await tokenStorage.getAccessToken(), isNotEmpty);
-      expect(await tokenStorage.getRefreshToken(), isNull);
+      final session = (result as Success<AuthSession>).value;
+      expect(await tokenStorage.getAccessToken(), session.accessToken);
+      expect(await tokenStorage.getRefreshToken(), session.refreshToken);
     },
   );
 

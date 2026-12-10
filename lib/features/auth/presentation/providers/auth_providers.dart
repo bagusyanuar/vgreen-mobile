@@ -15,7 +15,10 @@ final authRemoteDataSourceProvider = Provider<AuthRemoteDataSource>((ref) {
   if (MockFlags.auth) {
     return const AuthMockDataSourceImpl();
   }
-  return AuthRemoteDataSourceImpl(ref.watch(apiClientProvider));
+  return AuthRemoteDataSourceImpl(
+    ref.watch(apiClientProvider),
+    refreshDio: ref.watch(unauthenticatedDioProvider),
+  );
 });
 
 /// Concrete [AuthRepository] provider.
@@ -35,3 +38,16 @@ final loginUseCaseProvider = Provider<LoginUseCase>((ref) {
 final authProvider = AsyncNotifierProvider<AuthNotifier, AuthSession?>(
   AuthNotifier.new,
 );
+
+/// Incremented whenever the active session expires and requires re-login.
+class SessionExpiredSignalNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void emit() => state++;
+}
+
+final sessionExpiredSignalProvider =
+    NotifierProvider<SessionExpiredSignalNotifier, int>(
+      SessionExpiredSignalNotifier.new,
+    );

@@ -9,13 +9,20 @@ import 'package:vgreen_mobile/features/splash/presentation/widgets/splash_progre
 /// Initial splash screen displayed while the app initializes.
 class SplashPage extends StatefulWidget {
   const SplashPage({
-    required this.nextPageBuilder,
+    this.nextPageBuilder,
+    this.resolveNextPage,
     this.duration = const Duration(milliseconds: 2200),
     super.key,
-  });
+  }) : assert(
+         nextPageBuilder != null || resolveNextPage != null,
+         'Either nextPageBuilder or resolveNextPage must be provided.',
+       );
 
-  /// Builder for the destination page shown after the splash finishes.
-  final WidgetBuilder nextPageBuilder;
+  /// Synchronous builder for the destination page shown after the splash finishes.
+  final WidgetBuilder? nextPageBuilder;
+
+  /// Asynchronous resolver for the destination page (e.g. checking auth/onboarding).
+  final Future<WidgetBuilder> Function()? resolveNextPage;
 
   /// How long the splash screen stays visible before navigating.
   final Duration duration;
@@ -70,15 +77,36 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     _entryController.forward();
     _progressController.forward();
 
-    _navigationTimer = Timer(widget.duration, _navigateToNextPage);
+    final resolveNextPage = widget.resolveNextPage;
+    if (resolveNextPage != null) {
+      unawaited(_waitAndNavigate(resolveNextPage));
+    } else {
+      _navigationTimer = Timer(widget.duration, () {
+        final builder = widget.nextPageBuilder;
+        if (builder != null) {
+          _navigateWithBuilder(builder);
+        }
+      });
+    }
   }
 
-  void _navigateToNextPage() {
+  Future<void> _waitAndNavigate(
+    Future<WidgetBuilder> Function() resolveNextPage,
+  ) async {
+    final results = await Future.wait<Object?>([
+      Future<void>.delayed(widget.duration),
+      resolveNextPage(),
+    ]);
+    final builder = results[1] as WidgetBuilder;
+    _navigateWithBuilder(builder);
+  }
+
+  void _navigateWithBuilder(WidgetBuilder builder) {
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         pageBuilder: (context, animation, secondaryAnimation) =>
-            widget.nextPageBuilder(context),
+            builder(context),
         transitionsBuilder: (context, animation, secondaryAnimation, child) =>
             FadeTransition(opacity: animation, child: child),
         transitionDuration: const Duration(milliseconds: 350),

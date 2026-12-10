@@ -18,9 +18,26 @@ abstract final class AppNetworkConfig {
   static const Duration sendTimeout = Duration(seconds: 30);
 }
 
-/// Token storage provider (override with secure storage in production).
+/// Token storage provider (overridden with [SecureTokenStorage] in `main()`).
 final tokenStorageProvider = Provider<TokenStorage>((ref) {
   return InMemoryTokenStorage();
+});
+
+/// Unauthenticated [Dio] instance for auth refresh calls so failures do not
+/// re-enter [AuthInterceptor].
+final unauthenticatedDioProvider = Provider<Dio>((ref) {
+  return Dio(
+    BaseOptions(
+      baseUrl: AppNetworkConfig.baseUrl,
+      connectTimeout: AppNetworkConfig.connectTimeout,
+      receiveTimeout: AppNetworkConfig.receiveTimeout,
+      sendTimeout: AppNetworkConfig.sendTimeout,
+      headers: const {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
+    ),
+  );
 });
 
 /// Optional refresh-token callback provider, overridden by the auth feature.

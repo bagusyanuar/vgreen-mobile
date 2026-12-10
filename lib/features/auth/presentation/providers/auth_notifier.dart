@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:vgreen_mobile/core/network/dio_client.dart';
 import 'package:vgreen_mobile/features/auth/domain/entities/auth_session.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
 
@@ -41,5 +42,14 @@ class AuthNotifier extends AsyncNotifier<AuthSession?> {
     await repository.logout();
     if (!ref.mounted) return;
     state = const AsyncData(null);
+  }
+
+  /// Clears the local session when token refresh fails and notifies listeners
+  /// to redirect the user back to the login screen.
+  Future<void> expireSession() async {
+    await ref.read(tokenStorageProvider).clearTokens();
+    if (!ref.mounted) return;
+    state = const AsyncData(null);
+    ref.read(sessionExpiredSignalProvider.notifier).emit();
   }
 }
