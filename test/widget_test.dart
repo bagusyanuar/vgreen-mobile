@@ -6,6 +6,8 @@ import 'package:vgreen_mobile/core/network/dio_client.dart';
 import 'package:vgreen_mobile/features/auth/data/datasources/auth_mock_datasource.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vgreen_mobile/features/onboarding/data/onboarding_storage.dart';
+import 'package:vgreen_mobile/features/stations/data/datasources/stations_mock_datasource.dart';
+import 'package:vgreen_mobile/features/stations/presentation/providers/stations_providers.dart';
 import 'package:vgreen_mobile/main.dart';
 
 class _FakeOnboardingStorage implements OnboardingStorage {
@@ -36,6 +38,9 @@ void main() {
             tokenStorageProvider.overrideWithValue(tokenStorage),
             authRemoteDataSourceProvider.overrideWithValue(
               const AuthMockDataSourceImpl(latency: Duration.zero),
+            ),
+            stationsRemoteDataSourceProvider.overrideWithValue(
+              const StationsMockDataSourceImpl(),
             ),
           ],
           child: const VGreenApp(),
@@ -79,6 +84,9 @@ void main() {
             tokenStorageProvider.overrideWithValue(tokenStorage),
             authRemoteDataSourceProvider.overrideWithValue(
               const AuthMockDataSourceImpl(latency: Duration.zero),
+            ),
+            stationsRemoteDataSourceProvider.overrideWithValue(
+              const StationsMockDataSourceImpl(),
             ),
           ],
           child: const VGreenApp(),

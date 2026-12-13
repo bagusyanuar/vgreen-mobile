@@ -10,7 +10,10 @@ import 'package:vgreen_mobile/features/dashboard/presentation/providers/dashboar
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_loading_skeleton.dart';
 import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_page.dart';
 import 'package:vgreen_mobile/features/profile/presentation/pages/profile_page.dart';
+import 'package:vgreen_mobile/features/stations/data/datasources/stations_mock_datasource.dart';
+import 'package:vgreen_mobile/features/stations/domain/entities/station_assignments.dart';
 import 'package:vgreen_mobile/features/stations/presentation/pages/stations_page.dart';
+import 'package:vgreen_mobile/features/stations/presentation/providers/stations_providers.dart';
 
 void main() {
   Widget buildSubject({Duration dashboardDelay = Duration.zero}) {
@@ -18,6 +21,9 @@ void main() {
       overrides: [
         authRemoteDataSourceProvider.overrideWithValue(
           const AuthMockDataSourceImpl(latency: Duration.zero),
+        ),
+        stationsRemoteDataSourceProvider.overrideWithValue(
+          const StationsMockDataSourceImpl(),
         ),
         dashboardMockDelayProvider.overrideWithValue(dashboardDelay),
       ],
@@ -152,6 +158,37 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'DashboardPage renders station Bento counts from stationStatusSummaryProvider',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRemoteDataSourceProvider.overrideWithValue(
+              const AuthMockDataSourceImpl(latency: Duration.zero),
+            ),
+            dashboardMockDelayProvider.overrideWithValue(Duration.zero),
+            stationStatusSummaryProvider.overrideWith(
+              (ref) async => const StationStatusCounts(
+                total: 42,
+                live: 25,
+                inProgress: 11,
+                onHold: 6,
+              ),
+            ),
+          ],
+          child: const MaterialApp(home: DashboardPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('42'), findsOneWidget);
+      expect(find.text('25'), findsOneWidget);
+      expect(find.text('11'), findsOneWidget);
+      expect(find.text('6'), findsOneWidget);
     },
   );
 }

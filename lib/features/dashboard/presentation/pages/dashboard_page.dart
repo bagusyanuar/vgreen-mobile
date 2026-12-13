@@ -15,7 +15,9 @@ import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_
 import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_page.dart';
 import 'package:vgreen_mobile/features/profile/presentation/pages/profile_page.dart';
 import 'package:vgreen_mobile/features/stations/domain/entities/station.dart';
+import 'package:vgreen_mobile/features/stations/domain/entities/station_assignments.dart';
 import 'package:vgreen_mobile/features/stations/presentation/pages/stations_page.dart';
+import 'package:vgreen_mobile/features/stations/presentation/providers/stations_providers.dart';
 
 /// Main shell page hosting the greeting top navbar, shell tabs, and the
 /// floating bottom navigation dock.
@@ -60,6 +62,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final colorScheme = Theme.of(context).colorScheme;
     final authState = ref.watch(authProvider);
     final overviewAsync = ref.watch(dashboardOverviewProvider);
+    final stationStatusAsync = ref.watch(stationStatusSummaryProvider);
     final user = switch (authState) {
       AsyncData<AuthSession?>(:final value) => value?.user,
       _ => null,
@@ -87,35 +90,33 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   child: IndexedStack(
                     index: _currentIndex,
                     children: [
-                      overviewAsync.when(
-                        skipLoadingOnRefresh: false,
-                        loading: () => const DashboardLoadingSkeleton(),
-                        error: (_, _) => DashboardErrorView(
-                          onRetry: () =>
-                              ref.invalidate(dashboardOverviewProvider),
+                      _DashboardHomeContent(
+                        overviewAsync: overviewAsync,
+                        stationStatusAsync: stationStatusAsync,
+                        onRetry: () {
+                          ref.invalidate(dashboardOverviewProvider);
+                          ref.invalidate(stationStatusSummaryProvider);
+                        },
+                        onRefresh: () async {
+                          ref.invalidate(dashboardOverviewProvider);
+                          ref.invalidate(stationStatusSummaryProvider);
+                          await Future.wait([
+                            ref.read(dashboardOverviewProvider.future),
+                            ref.read(stationStatusSummaryProvider.future),
+                          ]);
+                        },
+                        onOpenMonitoring: _openMonitoringPage,
+                        onOpenStations: _openStationsPage,
+                        onOpenLiveStations: () => _openStationsPage(
+                          initialStatus: StationStatus.live,
                         ),
-                        data: (overview) => RefreshIndicator(
-                          onRefresh: () async {
-                            ref.invalidate(dashboardOverviewProvider);
-                            await ref.read(dashboardOverviewProvider.future);
-                          },
-                          child: _DashboardHomeTab(
-                            summary: overview.summary,
-                            stations: overview.stations,
-                            onOpenMonitoring: _openMonitoringPage,
-                            onOpenStations: _openStationsPage,
-                            onOpenLiveStations: () => _openStationsPage(
-                              initialStatus: StationStatus.live,
-                            ),
-                            onOpenInProgressStations: () => _openStationsPage(
-                              initialStatus: StationStatus.inProgress,
-                            ),
-                            onOpenSurveyStations: () => _openStationsPage(
-                              initialStatus: StationStatus.survey,
-                            ),
-                            onStationTap: _openStationSurveyPreview,
-                          ),
+                        onOpenInProgressStations: () => _openStationsPage(
+                          initialStatus: StationStatus.inProgress,
                         ),
+                        onOpenSurveyStations: () => _openStationsPage(
+                          initialStatus: StationStatus.survey,
+                        ),
+                        onStationTap: _openStationSurveyPreview,
                       ),
                       const _TabPlaceholder(title: 'Halaman Peta'),
                       const SizedBox.shrink(),
@@ -151,6 +152,69 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DashboardHomeContent extends StatelessWidget {
+  const _DashboardHomeContent({
+    required this.overviewAsync,
+    required this.stationStatusAsync,
+    required this.onRetry,
+    required this.onRefresh,
+    required this.onOpenMonitoring,
+    required this.onOpenStations,
+    required this.onOpenLiveStations,
+    required this.onOpenInProgressStations,
+    required this.onOpenSurveyStations,
+    required this.onStationTap,
+  });
+
+  final AsyncValue<DashboardOverview> overviewAsync;
+  final AsyncValue<StationStatusCounts> stationStatusAsync;
+  final VoidCallback onRetry;
+  final Future<void> Function() onRefresh;
+  final VoidCallback onOpenMonitoring;
+  final VoidCallback onOpenStations;
+  final VoidCallback onOpenLiveStations;
+  final VoidCallback onOpenInProgressStations;
+  final VoidCallback onOpenSurveyStations;
+  final ValueChanged<StationTask> onStationTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (overviewAsync.isLoading || stationStatusAsync.isLoading) {
+      return const DashboardLoadingSkeleton();
+    }
+    if (overviewAsync.hasError || stationStatusAsync.hasError) {
+      return DashboardErrorView(onRetry: onRetry);
+    }
+
+    final overview = overviewAsync.value;
+    final stationCounts = stationStatusAsync.value;
+    if (overview == null || stationCounts == null) {
+      return const DashboardLoadingSkeleton();
+    }
+
+    final mergedSummary = overview.summary.copyWith(
+      totalStationsCount: stationCounts.total,
+      liveStationsCount: stationCounts.live,
+      inProgressStationsCount: stationCounts.inProgress,
+      surveyStationsCount: stationCounts.onHold,
+    );
+
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: _DashboardHomeTab(
+        summary: mergedSummary,
+        stations: overview.stations,
+        onOpenMonitoring: onOpenMonitoring,
+        onOpenStations: onOpenStations,
+        onOpenLiveStations: onOpenLiveStations,
+        onOpenInProgressStations: onOpenInProgressStations,
+        onOpenSurveyStations: onOpenSurveyStations,
+        onStationTap: onStationTap,
       ),
     );
   }

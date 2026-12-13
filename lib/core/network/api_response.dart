@@ -8,9 +8,20 @@ class PaginationMeta {
     required this.total,
     this.totalPages,
     this.unreadCount,
+    this.statusCounts,
   });
 
   factory PaginationMeta.fromJson(Map<String, dynamic> json) {
+    final rawStatusCounts = json['status_counts'];
+    Map<String, int>? parsedStatusCounts;
+    if (rawStatusCounts is Map) {
+      parsedStatusCounts = <String, int>{
+        for (final entry in rawStatusCounts.entries)
+          if (entry.value is num)
+            entry.key.toString(): (entry.value as num).toInt(),
+      };
+    }
+
     return PaginationMeta(
       page:
           (json['current_page'] as num? ?? json['page'] as num?)?.toInt() ?? 1,
@@ -22,6 +33,7 @@ class PaginationMeta {
                   json['totalPages'] as num?)
               ?.toInt(),
       unreadCount: (json['unread_count'] as num?)?.toInt(),
+      statusCounts: parsedStatusCounts,
     );
   }
 
@@ -30,6 +42,7 @@ class PaginationMeta {
   final int total;
   final int? totalPages;
   final int? unreadCount;
+  final Map<String, int>? statusCounts;
 }
 
 /// Single error item inside `errors.details`.

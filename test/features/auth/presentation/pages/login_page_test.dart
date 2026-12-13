@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vgreen_mobile/features/auth/data/datasources/auth_mock_datasource.dart';
 import 'package:vgreen_mobile/features/auth/presentation/pages/login_page.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
+import 'package:vgreen_mobile/features/stations/data/datasources/stations_mock_datasource.dart';
+import 'package:vgreen_mobile/features/stations/presentation/providers/stations_providers.dart';
 
 void main() {
   Widget buildSubject({Duration mockLatency = Duration.zero}) {
@@ -13,6 +15,9 @@ void main() {
       overrides: [
         authRemoteDataSourceProvider.overrideWithValue(
           AuthMockDataSourceImpl(latency: mockLatency),
+        ),
+        stationsRemoteDataSourceProvider.overrideWithValue(
+          const StationsMockDataSourceImpl(),
         ),
       ],
       child: const MaterialApp(home: LoginPage()),

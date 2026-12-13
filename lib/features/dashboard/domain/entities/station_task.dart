@@ -54,6 +54,31 @@ class DashboardSummary {
   final int surveyStationsCount;
   final StationTask priorityStation;
   final List<String> upcomingStationCodes;
+
+  DashboardSummary copyWith({
+    int? completedCount,
+    int? totalAssignedCount,
+    int? newFromAdminCount,
+    int? totalStationsCount,
+    int? liveStationsCount,
+    int? inProgressStationsCount,
+    int? surveyStationsCount,
+    StationTask? priorityStation,
+    List<String>? upcomingStationCodes,
+  }) {
+    return DashboardSummary(
+      completedCount: completedCount ?? this.completedCount,
+      totalAssignedCount: totalAssignedCount ?? this.totalAssignedCount,
+      newFromAdminCount: newFromAdminCount ?? this.newFromAdminCount,
+      totalStationsCount: totalStationsCount ?? this.totalStationsCount,
+      liveStationsCount: liveStationsCount ?? this.liveStationsCount,
+      inProgressStationsCount:
+          inProgressStationsCount ?? this.inProgressStationsCount,
+      surveyStationsCount: surveyStationsCount ?? this.surveyStationsCount,
+      priorityStation: priorityStation ?? this.priorityStation,
+      upcomingStationCodes: upcomingStationCodes ?? this.upcomingStationCodes,
+    );
+  }
 }
 
 /// Combined payload for the field officer dashboard screen.
