@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:vgreen_mobile/core/network/auth_interceptor.dart';
 import 'package:vgreen_mobile/core/network/dio_client.dart';
+import 'package:vgreen_mobile/features/auth/data/datasources/auth_mock_datasource.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vgreen_mobile/features/onboarding/data/onboarding_storage.dart';
 import 'package:vgreen_mobile/main.dart';
@@ -33,6 +34,9 @@ void main() {
           overrides: [
             onboardingStorageProvider.overrideWithValue(onboardingStorage),
             tokenStorageProvider.overrideWithValue(tokenStorage),
+            authRemoteDataSourceProvider.overrideWithValue(
+              const AuthMockDataSourceImpl(latency: Duration.zero),
+            ),
           ],
           child: const VGreenApp(),
         ),
@@ -73,6 +77,9 @@ void main() {
           overrides: [
             onboardingStorageProvider.overrideWithValue(onboardingStorage),
             tokenStorageProvider.overrideWithValue(tokenStorage),
+            authRemoteDataSourceProvider.overrideWithValue(
+              const AuthMockDataSourceImpl(latency: Duration.zero),
+            ),
           ],
           child: const VGreenApp(),
         ),
@@ -104,6 +111,9 @@ void main() {
         overrides: [
           onboardingStorageProvider.overrideWithValue(onboardingStorage),
           tokenStorageProvider.overrideWithValue(tokenStorage),
+          authRemoteDataSourceProvider.overrideWithValue(
+            const AuthMockDataSourceImpl(latency: Duration.zero),
+          ),
         ],
       );
       addTearDown(container.dispose);

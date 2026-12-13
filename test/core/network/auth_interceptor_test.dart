@@ -177,5 +177,80 @@ void main() {
         expect(refreshCalls, 1);
       },
     );
+
+    test(
+      'preserves refresh token when refresh fails with network timeout',
+      () async {
+        final storage = InMemoryTokenStorage();
+        await storage.saveTokens(
+          accessToken: 'expired-token',
+          refreshToken: 'refresh-abc',
+        );
+        var expiredCalled = false;
+
+        final dio = Dio();
+        dio.httpClientAdapter = _FakeAdapter(
+          (_) => _jsonBody({'success': false, 'message': 'Unauthorized'}, 401),
+        );
+        dio.interceptors.add(
+          AuthInterceptor(
+            dio: dio,
+            tokenStorage: storage,
+            onRefreshToken: (_) async {
+              throw DioException(
+                requestOptions: RequestOptions(path: '/auth/refresh'),
+                type: DioExceptionType.receiveTimeout,
+              );
+            },
+            onSessionExpired: () => expiredCalled = true,
+          ),
+        );
+
+        await expectLater(
+          () => dio.get<dynamic>('/stations'),
+          throwsA(isA<DioException>()),
+        );
+
+        expect(expiredCalled, isFalse);
+        expect(await storage.getRefreshToken(), 'refresh-abc');
+      },
+    );
+
+    test(
+      'clears tokens and triggers onSessionExpired on 403 account_inactive',
+      () async {
+        final storage = InMemoryTokenStorage();
+        await storage.saveTokens(
+          accessToken: 'active-token',
+          refreshToken: 'refresh-abc',
+        );
+        var expiredCalled = false;
+
+        final dio = Dio();
+        dio.httpClientAdapter = _FakeAdapter(
+          (_) => _jsonBody({
+            'success': false,
+            'code': 'account_inactive',
+            'message': 'Akun dinonaktifkan',
+          }, 403),
+        );
+        dio.interceptors.add(
+          AuthInterceptor(
+            dio: dio,
+            tokenStorage: storage,
+            onSessionExpired: () => expiredCalled = true,
+          ),
+        );
+
+        await expectLater(
+          () => dio.get<dynamic>('/stations'),
+          throwsA(isA<DioException>()),
+        );
+
+        expect(expiredCalled, isTrue);
+        expect(await storage.getAccessToken(), isNull);
+        expect(await storage.getRefreshToken(), isNull);
+      },
+    );
   });
 }

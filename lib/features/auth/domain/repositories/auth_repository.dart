@@ -9,5 +9,7 @@ abstract interface class AuthRepository {
     bool rememberMe = false,
   });
 
-  Future<Result<void>> logout();
+  Future<Result<AuthSession>> restoreSession();
+
+  Future<Result<void>> logout({String? deviceToken});
 }

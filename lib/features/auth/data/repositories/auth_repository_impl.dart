@@ -1,3 +1,4 @@
+import 'package:vgreen_mobile/core/error/failures.dart';
 import 'package:vgreen_mobile/core/error/result.dart';
 import 'package:vgreen_mobile/core/network/auth_interceptor.dart';
 import 'package:vgreen_mobile/core/network/http_error_mapper.dart';
@@ -43,9 +44,41 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Result<void>> logout() async {
+  Future<Result<AuthSession>> restoreSession() async {
     try {
-      await _remoteDataSource.logout();
+      final storedAccessToken = await _tokenStorage.getAccessToken();
+      if (storedAccessToken == null || storedAccessToken.isEmpty) {
+        return const Err(UnauthorizedFailure(message: 'Sesi tidak ditemukan.'));
+      }
+
+      final userModel = await _remoteDataSource.getMe();
+      final latestAccessToken =
+          await _tokenStorage.getAccessToken() ?? storedAccessToken;
+      final latestRefreshToken = await _tokenStorage.getRefreshToken();
+
+      return Success(
+        AuthSession(
+          user: userModel.toEntity(),
+          accessToken: latestAccessToken,
+          refreshToken: latestRefreshToken,
+        ),
+      );
+    } catch (error) {
+      final failure = HttpErrorMapper.toFailure(error);
+      if (failure is UnauthorizedFailure ||
+          (failure is ForbiddenFailure &&
+              (failure.code == 'account_inactive' ||
+                  failure.code == 'role_not_allowed'))) {
+        await _tokenStorage.clearTokens();
+      }
+      return Err(failure);
+    }
+  }
+
+  @override
+  Future<Result<void>> logout({String? deviceToken}) async {
+    try {
+      await _remoteDataSource.logout(deviceToken: deviceToken);
       await _tokenStorage.clearTokens();
       return const Success(null);
     } catch (error) {

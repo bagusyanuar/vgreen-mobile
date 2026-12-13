@@ -9,6 +9,7 @@ import 'package:vgreen_mobile/core/theme/app_theme.dart';
 import 'package:vgreen_mobile/core/theme/theme_mode_provider.dart';
 import 'package:vgreen_mobile/features/auth/data/datasources/auth_mock_datasource.dart';
 import 'package:vgreen_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
+import 'package:vgreen_mobile/features/auth/data/mappers/auth_session_mapper.dart';
 import 'package:vgreen_mobile/features/auth/presentation/pages/login_page.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/pages/dashboard_page.dart';
@@ -31,7 +32,10 @@ void main() {
                   ApiClient(refreshDio),
                   refreshDio: refreshDio,
                 );
-          return dataSource.refreshToken;
+          return (refreshToken) async {
+            final model = await dataSource.refreshToken(refreshToken);
+            return model?.toRefreshedTokens();
+          };
         }),
         sessionExpiredCallbackProvider.overrideWith((ref) {
           return () {
@@ -77,7 +81,10 @@ class _VGreenAppState extends ConsumerState<VGreenApp> {
     final tokenStorage = ref.read(tokenStorageProvider);
     final accessToken = await tokenStorage.getAccessToken();
     if (accessToken != null && accessToken.isNotEmpty) {
-      return (_) => const DashboardPage();
+      final restored = await ref.read(authProvider.notifier).restoreSession();
+      if (restored) {
+        return (_) => const DashboardPage();
+      }
     }
 
     final onboardingStorage = ref.read(onboardingStorageProvider);

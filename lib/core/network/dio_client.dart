@@ -91,6 +91,7 @@ class ApiClient {
   Future<ApiResponse<T>> get<T>(
     String path, {
     Map<String, dynamic>? queryParameters,
+    Options? options,
     T Function(Object? json)? fromJsonT,
     CancelToken? cancelToken,
   }) {
@@ -98,6 +99,7 @@ class ApiClient {
       () => _dio.get<dynamic>(
         path,
         queryParameters: queryParameters,
+        options: options,
         cancelToken: cancelToken,
       ),
       fromJsonT: fromJsonT,
@@ -108,6 +110,7 @@ class ApiClient {
     String path, {
     Object? data,
     Map<String, dynamic>? queryParameters,
+    Options? options,
     T Function(Object? json)? fromJsonT,
     CancelToken? cancelToken,
   }) {
@@ -116,6 +119,7 @@ class ApiClient {
         path,
         data: data,
         queryParameters: queryParameters,
+        options: options,
         cancelToken: cancelToken,
       ),
       fromJsonT: fromJsonT,

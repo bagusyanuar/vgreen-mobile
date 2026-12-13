@@ -36,7 +36,12 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<Result<void>> logout() async => const Success(null);
+  Future<Result<AuthSession>> restoreSession() async =>
+      const Err(UnauthorizedFailure(message: 'Sesi tidak ditemukan.'));
+
+  @override
+  Future<Result<void>> logout({String? deviceToken}) async =>
+      const Success(null);
 }
 
 void main() {

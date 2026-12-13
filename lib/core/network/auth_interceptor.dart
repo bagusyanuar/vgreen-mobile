@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import 'package:vgreen_mobile/core/error/exceptions.dart';
+
 /// Abstraction for persisting and retrieving auth tokens.
 ///
 /// Replace the default [InMemoryTokenStorage] with a secure storage
@@ -114,6 +116,12 @@ class AuthInterceptor extends QueuedInterceptor {
     final statusCode = err.response?.statusCode;
     final requestOptions = err.requestOptions;
 
+    if (_isSessionForbidden(statusCode, err.response?.data)) {
+      await _expireSession();
+      handler.next(err);
+      return;
+    }
+
     if (statusCode != 401 ||
         requestOptions.extra[skipAuthKey] == true ||
         requestOptions.extra[_retriedKey] == true) {
@@ -157,10 +165,33 @@ class AuthInterceptor extends QueuedInterceptor {
         refreshToken: refreshed.refreshToken,
       );
       await _retryRequest(requestOptions, refreshed.accessToken, err, handler);
+    } on DioException catch (refreshErr) {
+      if (_shouldExpireOnRefreshError(refreshErr)) {
+        await _expireSession();
+      }
+      handler.next(err);
+    } on ApiException catch (refreshErr) {
+      final code = refreshErr.statusCode;
+      if (code == 401 || code == 403) {
+        await _expireSession();
+      }
+      handler.next(err);
     } catch (_) {
-      await _expireSession();
+      // Network/timeout errors must preserve the refresh token so the client
+      // can retry within the backend's 30-second grace window.
       handler.next(err);
     }
+  }
+
+  bool _isSessionForbidden(int? statusCode, Object? responseData) {
+    if (statusCode != 403 || responseData is! Map) return false;
+    final code = responseData['code']?.toString();
+    return code == 'account_inactive' || code == 'role_not_allowed';
+  }
+
+  bool _shouldExpireOnRefreshError(DioException error) {
+    final statusCode = error.response?.statusCode;
+    return statusCode == 401 || statusCode == 403;
   }
 
   Future<void> _retryRequest(

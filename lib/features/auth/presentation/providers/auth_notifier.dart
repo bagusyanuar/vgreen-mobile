@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:vgreen_mobile/core/error/failures.dart';
 import 'package:vgreen_mobile/core/network/dio_client.dart';
 import 'package:vgreen_mobile/features/auth/domain/entities/auth_session.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
@@ -32,6 +33,30 @@ class AuthNotifier extends AsyncNotifier<AuthSession?> {
       },
       onFailure: (failure) {
         state = AsyncError(failure, StackTrace.current);
+        return false;
+      },
+    );
+  }
+
+  /// Restores the active session on cold start via `GET /auth/me`.
+  ///
+  /// Returns `true` if a valid session was hydrated or if the device is offline
+  /// with stored tokens preserved; returns `false` if the server rejected the
+  /// session and tokens were cleared.
+  Future<bool> restoreSession() async {
+    final result = await ref.read(authRepositoryProvider).restoreSession();
+    if (!ref.mounted) return false;
+
+    return result.fold(
+      onSuccess: (session) {
+        state = AsyncData(session);
+        return true;
+      },
+      onFailure: (failure) {
+        if (failure is NetworkFailure) {
+          return true;
+        }
+        state = const AsyncData(null);
         return false;
       },
     );

@@ -1,5 +1,4 @@
 import 'package:vgreen_mobile/core/error/exceptions.dart';
-import 'package:vgreen_mobile/core/network/auth_interceptor.dart';
 import 'package:vgreen_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:vgreen_mobile/features/auth/data/models/auth_session_model.dart';
 
@@ -18,6 +17,7 @@ class AuthMockDataSourceImpl implements AuthRemoteDataSource {
   Future<AuthSessionModel> login({
     required String email,
     required String password,
+    String? deviceName,
   }) async {
     if (latency > Duration.zero) {
       await Future<void>.delayed(latency);
@@ -30,7 +30,7 @@ class AuthMockDataSourceImpl implements AuthRemoteDataSource {
     if (!isValidPassword || isForcedFailure) {
       throw const ApiException(
         statusCode: 401,
-        code: 'INVALID_CREDENTIALS',
+        code: 'invalid_credentials',
         message: 'Email atau kata sandi salah. Gunakan kata sandi 123456 untuk mode mock.',
       );
     }
@@ -42,30 +42,53 @@ class AuthMockDataSourceImpl implements AuthRemoteDataSource {
     return AuthSessionModel(
       user: AuthUserModel(
         id: 'usr-mock-001',
-        fullName: displayName,
+        name: displayName,
         email: normalizedEmail,
-        role: 'surveyor',
+        roleId: 'FIELD_VENDOR',
+        roleName: 'Vendor Lapangan',
+        organization: 'PT VGreen Mitra',
       ),
-      accessToken: 'mock-access-token-vgreen-001',
+      token: 'mock-access-token-vgreen-001',
+      tokenType: 'Bearer',
       refreshToken: 'mock-refresh-token-vgreen-001',
+      expiresIn: 3600,
+      refreshExpiresIn: 2592000,
     );
   }
 
   @override
-  Future<RefreshedTokens?> refreshToken(String refreshToken) async {
+  Future<AuthSessionModel?> refreshToken(String refreshToken) async {
     if (latency > Duration.zero) {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
     if (refreshToken.isEmpty) return null;
 
-    return const RefreshedTokens(
-      accessToken: 'mock-access-token-vgreen-refreshed',
+    return const AuthSessionModel(
+      token: 'mock-access-token-vgreen-refreshed',
+      tokenType: 'Bearer',
       refreshToken: 'mock-refresh-token-vgreen-refreshed',
+      expiresIn: 3600,
+      refreshExpiresIn: 2592000,
     );
   }
 
   @override
-  Future<void> logout() async {
+  Future<AuthUserModel> getMe() async {
+    if (latency > Duration.zero) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    return const AuthUserModel(
+      id: 'usr-mock-001',
+      name: 'Petugas Lapangan VGreen',
+      email: 'petugas@vgreen.id',
+      roleId: 'FIELD_VENDOR',
+      roleName: 'Vendor Lapangan',
+      organization: 'PT VGreen Mitra',
+    );
+  }
+
+  @override
+  Future<void> logout({String? deviceToken}) async {
     if (latency > Duration.zero) {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }

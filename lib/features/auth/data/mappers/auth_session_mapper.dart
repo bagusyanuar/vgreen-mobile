@@ -1,3 +1,4 @@
+import 'package:vgreen_mobile/core/network/auth_interceptor.dart';
 import 'package:vgreen_mobile/features/auth/data/models/auth_session_model.dart';
 import 'package:vgreen_mobile/features/auth/domain/entities/auth_session.dart';
 import 'package:vgreen_mobile/features/auth/domain/entities/user.dart';
@@ -6,7 +7,9 @@ import 'package:vgreen_mobile/features/auth/domain/entities/user.dart';
 extension AuthUserMapper on AuthUserModel {
   User toEntity() {
     final resolvedEmail = (email ?? '').trim();
-    final resolvedName = (fullName ?? '').trim();
+    final resolvedName = (name ?? '').trim();
+    final resolvedRoleName = (roleName ?? '').trim();
+    final resolvedRoleId = (roleId ?? '').trim();
 
     return User(
       id: (id ?? '').trim(),
@@ -16,7 +19,9 @@ extension AuthUserMapper on AuthUserModel {
                 ? resolvedEmail.split('@').first
                 : 'Petugas VGreen'),
       email: resolvedEmail,
-      role: (role ?? '').trim().isNotEmpty ? role!.trim() : 'surveyor',
+      role: resolvedRoleName.isNotEmpty
+          ? resolvedRoleName
+          : (resolvedRoleId.isNotEmpty ? resolvedRoleId : 'surveyor'),
     );
   }
 }
@@ -26,9 +31,23 @@ extension AuthSessionMapper on AuthSessionModel {
   AuthSession toEntity() {
     return AuthSession(
       user: (user ?? const AuthUserModel()).toEntity(),
-      accessToken: (accessToken ?? '').trim(),
+      accessToken: (token ?? '').trim(),
       refreshToken: refreshToken?.trim().isNotEmpty == true
           ? refreshToken!.trim()
+          : null,
+    );
+  }
+
+  /// Maps a refreshed [AuthSessionModel] to the network [RefreshedTokens] pair.
+  RefreshedTokens? toRefreshedTokens() {
+    final accessToken = (token ?? '').trim();
+    if (accessToken.isEmpty) return null;
+
+    final nextRefresh = refreshToken?.trim();
+    return RefreshedTokens(
+      accessToken: accessToken,
+      refreshToken: (nextRefresh != null && nextRefresh.isNotEmpty)
+          ? nextRefresh
           : null,
     );
   }
