@@ -13,7 +13,7 @@ Connect a feature's data layer to a backend endpoint while keeping `domain/` and
 ## Backend Reference (V-Green SSI)
 
 - **Primary contract (Single Source of Truth):** `docs/api-reference.md` (`/api/v1`, synced from `https://dev.youseemobileled.com/api-docs/331053920967363510639212`, updated `2026-12-11`).
-- **Gap log (required before touching `domain/` or `presentation/`):** `docs/api-integration-gaps.md`.
+- **Gap log (required before touching `domain/` or `presentation/`):** `docs/gaps/<endpoint>.md` (index in `docs/gaps/README.md`).
 - **Dev hosts:** `http://127.0.0.1:8000/api/v1` (local) / `http://10.0.2.2:8000/api/v1` (Android emulator), configured via `--dart-define=API_BASE_URL=...`.
 
 ### Response Envelope & Error Contract
@@ -60,7 +60,7 @@ Connect a feature's data layer to a backend endpoint while keeping `domain/` and
 
 ### Integration Rules Specific to V-Green SSI
 
-- **ACL-First & Gap-Logging Rule:** Resolve JSON key/casing/shape differences strictly inside `data/models/` (DTOs), `data/mappers/` (ACL), and `data/datasources/`. Keep `domain/` and `presentation/` locked and untouched. If a functional or contract gap requires changing `domain/` or `presentation/` (or awaits backend clarification), record it in `docs/api-integration-gaps.md` first before editing `domain/` or `presentation/`.
+- **ACL-First & Gap-Logging Rule:** Resolve JSON key/casing/shape differences strictly inside `data/models/` (DTOs), `data/mappers/` (ACL), and `data/datasources/`. Keep `domain/` and `presentation/` locked and untouched. If a functional or contract gap requires changing `domain/` or `presentation/` (or awaits backend clarification), record it per endpoint in `docs/gaps/<endpoint>.md` (and update `docs/gaps/README.md`) first before editing `domain/` or `presentation/`.
 - **Access + single-use refresh tokens:** Access token expires after 60 minutes (`expires_in` seconds); single-use `refresh_token` expires after 30 days (`refresh_expires_in`). On `401 unauthenticated`, queue concurrent requests and call `POST /auth/refresh` once; replace both tokens immediately. On refresh timeout, retry with the same `refresh_token` within 30s before treating as expired; on `401 refresh_invalid` or `403 account_inactive`/`role_not_allowed`, clear tokens and redirect to login.
 - **UUID string IDs & snake_case:** Entity `id` values are UUID strings (except slot IDs like `LAHAN_DEPAN`); timestamps are ISO 8601 UTC (`Schedule.date` and contract dates are `YYYY-MM-DD` WIB).
 - **Protected media (`/storage/...`):** `photo_url` requires `Authorization: Bearer <token>` on image requests.
@@ -72,7 +72,7 @@ Connect a feature's data layer to a backend endpoint while keeping `domain/` and
 
 ### 1. Inspect Contract, Log Gaps, & Update DTO Model + ACL Mapper
 - Check the exact schema in `docs/api-reference.md` for request/response fields, types, nullability, and `snake_case` keys.
-- Audit against existing `domain/entities/` and `presentation/`: if any functional gap exists (missing fields required by UI, new mandatory request fields not collected by UI, missing session/lifecycle wiring), log it in `docs/api-integration-gaps.md` first.
+- Audit against existing `domain/entities/` and `presentation/`: if any functional gap exists (missing fields required by UI, new mandatory request fields not collected by UI, missing session/lifecycle wiring), log it in `docs/gaps/<endpoint>.md` (and `docs/gaps/README.md`) first.
 - Update `lib/features/<feature>/data/models/<entity>_model.dart`:
   - Keep it as a pure DTO matching the backend JSON structure (`fromJson` / `toJson`), handling nullable or missing fields safely without force-unwrapping (`!`).
 - Update `lib/features/<feature>/data/mappers/<entity>_mapper.dart` (ACL):

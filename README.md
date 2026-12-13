@@ -38,7 +38,7 @@ test/                          # Unit & widget tests (mirror struktur lib/)
   skills/                      # Workflow skill (scaffold, testing, git-commit, dll.)
 docs/
   api-reference.md             # Kontrak API /api/v1 & changelog backend
-  api-integration-gaps.md      # Catatan gap integrasi FE vs kontrak API
+  gaps/                        # Catatan gap integrasi per endpoint (README, auth, assignments, schedules, ...)
 ```
 
 ## Cara Menjalankan Project
