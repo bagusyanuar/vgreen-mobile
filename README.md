@@ -36,6 +36,9 @@ test/                          # Unit & widget tests (mirror struktur lib/)
 .agents/
   rules/                       # Standar arsitektur, UI/UX, keamanan, testing
   skills/                      # Workflow skill (scaffold, testing, git-commit, dll.)
+docs/
+  api-reference.md             # Kontrak API /api/v1 & changelog backend
+  api-integration-gaps.md      # Catatan gap integrasi FE vs kontrak API
 ```
 
 ## Cara Menjalankan Project
@@ -44,10 +47,23 @@ test/                          # Unit & widget tests (mirror struktur lib/)
 - Flutter SDK (kompatibel dengan Dart `^3.14.0`)
 - Android SDK / Android Studio (untuk build & run di emulator atau perangkat Android)
 
-### 2. Install Dependencies
+### 2. Install Dependencies & Siapkan Environment API
 ```bash
-flutter pub get
+make get
+# atau: flutter pub get
 ```
+
+Salin template `.env.example.json` menjadi `.env.dev.json` (file `.env.*.json` otomatis di-ignore Git):
+```bash
+cp .env.example.json .env.dev.json
+```
+Contoh isi `.env.dev.json`:
+```json
+{
+  "API_BASE_URL": "https://dev.youseemobileled.com/api/v1"
+}
+```
+*(Untuk backend lokal di mesin yang sama dari emulator Android, gunakan `http://10.0.2.2:8000/api/v1`.)*
 
 ### 3. Start ADB & Emulator Android
 
@@ -76,11 +92,29 @@ flutter devices
 
 ### 4. Menjalankan Aplikasi Utama
 
+#### Menggunakan Shortcut `Makefile` (Direkomendasikan)
+```bash
+# Jalankan app dengan config .env.dev.json
+make dev
+
+# Target environment lain
+make staging
+make prod
+```
+
+#### Menjalankan Manual via `flutter run`
 ```bash
 # Direkomendasikan di macOS Android Emulator (pakai Skia agar hot reload tidak freeze di EGL_emulation)
-flutter run --no-enable-impeller
+flutter run --dart-define-from-file=.env.dev.json --no-enable-impeller
 ```
-*(Atau gunakan `flutter run` jika di HP fisik. Tambahkan `-d <device_id>`, misalnya `flutter run -d emulator-5554 --no-enable-impeller`, jika ada lebih dari satu perangkat/emulator yang terhubung.)*
+*(Gunakan `flutter run --dart-define-from-file=.env.dev.json` jika di HP fisik. Tambahkan `-d <device_id>`, misalnya `flutter run -d emulator-5554 --dart-define-from-file=.env.dev.json --no-enable-impeller`, jika ada lebih dari satu perangkat/emulator yang terhubung.)*
+
+#### Build Release (APK / AppBundle)
+```bash
+make build-dev      # APK release dengan .env.dev.json
+make build-staging  # APK release dengan .env.staging.json
+make build-prod     # AppBundle (.aab) release dengan .env.prod.json
+```
 
 #### Kontrol di Terminal `flutter run`:
 - **`r`** (huruf kecil) → **Hot Reload** (update perubahan UI cepat tanpa mengulang state dari awal)
@@ -125,6 +159,10 @@ flutter run -t widgetbook/main.dart -d macos
 
 Sebelum melakukan commit atau handoff, pastikan seluruh pemeriksaan berikut lolos tanpa error:
 
+```bash
+make check
+```
+atau jalankan satu per satu:
 ```bash
 dart format .
 flutter analyze

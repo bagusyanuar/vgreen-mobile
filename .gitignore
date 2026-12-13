@@ -50,3 +50,7 @@ app.*.map.json
 
 # Graphify knowledge graph outputs
 graphify-out/
+
+# Environment configs (--dart-define-from-file)
+.env.*.json
+!.env.example.json
