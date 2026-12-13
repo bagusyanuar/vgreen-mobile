@@ -93,6 +93,7 @@ Connect a feature's data layer to a backend endpoint while keeping `domain/` and
 ### 4. Wire Provider & Toggle Mock Flag
 - In `lib/features/<feature>/presentation/providers/<feature>_providers.dart`:
   - Verify `<feature>RemoteDataSourceProvider` selects `<Feature>RemoteDataSourceImpl` when `MockFlags.<feature>` is `false`.
+- `MockFlags` switches may be granular per data source/use case (e.g., `MockFlags.stations` independent of `MockFlags.dashboard`) so individual dashboard widgets or flows can go live without waiting for the whole screen.
 - When the backend endpoint is ready for live testing, set `MockFlags.<feature> = false` in `lib/core/config/mock_flags.dart`.
 
 ### 5. Add/Update Tests & Verify
@@ -100,6 +101,7 @@ Connect a feature's data layer to a backend endpoint while keeping `domain/` and
   - `<Entity>Model.fromJson` / `toJson` (valid payload + edge/null cases).
   - `<Entity>Mapper.toEntity()` (ACL field translation, defaults, enum/date conversions).
   - `<Feature>RepositoryImpl` (success mapping + exception-to-`Failure` mapping using a mocked `RemoteDataSource`).
+- **Widget test isolation when flipping `MockFlags.<feature> = false`:** Ensure every widget test that renders the feature—including root/parent pages such as `test/widget_test.dart`, `login_page_test.dart`, or `dashboard_page_test.dart`—overrides `<feature>RemoteDataSourceProvider` with `<Feature>MockDataSourceImpl`, otherwise `TestWidgetsFlutterBinding` returns HTTP 400 on unmocked requests.
 - Run:
   ```bash
   dart format .
