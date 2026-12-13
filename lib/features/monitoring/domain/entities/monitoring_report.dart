@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 /// Field monitoring lifecycle stage selected by the field officer.
 enum MonitoringFieldStage {
   initialMonitoring(
@@ -47,7 +49,11 @@ class MonitoringPhotoSlot {
     required this.title,
     required this.angleLabel,
     this.isRequired = true,
-    this.mockPhotoPath,
+    this.localPath,
+    this.latitude,
+    this.longitude,
+    this.takenAtUtc,
+    this.fileSizeBytes,
   });
 
   final String id;
@@ -55,12 +61,22 @@ class MonitoringPhotoSlot {
   final String title;
   final String angleLabel;
   final bool isRequired;
-  final String? mockPhotoPath;
+  final String? localPath;
+  final double? latitude;
+  final double? longitude;
+  final DateTime? takenAtUtc;
+  final int? fileSizeBytes;
 
-  bool get isFilled => mockPhotoPath != null && mockPhotoPath!.isNotEmpty;
+  bool get isFilled => localPath != null && localPath!.isNotEmpty;
+
+  bool get hasLocalFile => isFilled && !localPath!.startsWith('mock://');
 
   MonitoringPhotoSlot copyWith({
-    String? mockPhotoPath,
+    String? localPath,
+    double? latitude,
+    double? longitude,
+    DateTime? takenAtUtc,
+    int? fileSizeBytes,
     bool clearPhoto = false,
   }) {
     return MonitoringPhotoSlot(
@@ -69,9 +85,28 @@ class MonitoringPhotoSlot {
       title: title,
       angleLabel: angleLabel,
       isRequired: isRequired,
-      mockPhotoPath: clearPhoto ? null : (mockPhotoPath ?? this.mockPhotoPath),
+      localPath: clearPhoto ? null : (localPath ?? this.localPath),
+      latitude: clearPhoto ? null : (latitude ?? this.latitude),
+      longitude: clearPhoto ? null : (longitude ?? this.longitude),
+      takenAtUtc: clearPhoto ? null : (takenAtUtc ?? this.takenAtUtc),
+      fileSizeBytes: clearPhoto ? null : (fileSizeBytes ?? this.fileSizeBytes),
     );
   }
+}
+
+/// Generates a random RFC 4122 v4 UUID string for form draft `client_ref`.
+String generateClientRefUuid([math.Random? random]) {
+  final rng = random ?? math.Random.secure();
+  final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+  String hex(int start, int end) => bytes
+      .sublist(start, end)
+      .map((b) => b.toRadixString(16).padLeft(2, '0'))
+      .join();
+
+  return '${hex(0, 4)}-${hex(4, 6)}-${hex(6, 8)}-${hex(8, 10)}-${hex(10, 16)}';
 }
 
 /// Generates the standard 7-angle field photo checklist.
@@ -123,6 +158,6 @@ List<MonitoringPhotoSlot> createDefaultPhotoSlots({bool prefillAll = false}) {
 
   if (!prefillAll) return slots;
   return slots
-      .map((s) => s.copyWith(mockPhotoPath: 'mock://camera/${s.id}.jpg'))
+      .map((s) => s.copyWith(localPath: 'mock://camera/${s.id}.jpg'))
       .toList();
 }

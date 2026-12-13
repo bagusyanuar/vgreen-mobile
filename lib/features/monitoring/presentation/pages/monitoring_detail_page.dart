@@ -1,9 +1,14 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:vgreen_mobile/core/theme/bento_tokens.dart';
 import 'package:vgreen_mobile/features/dashboard/domain/entities/station_task.dart';
+import 'package:vgreen_mobile/features/monitoring/data/services/monitoring_photo_service.dart';
 import 'package:vgreen_mobile/features/monitoring/domain/entities/monitoring_report.dart';
+import 'package:vgreen_mobile/features/monitoring/presentation/providers/monitoring_providers.dart';
 import 'package:vgreen_mobile/features/stations/presentation/widgets/stations_top_bar.dart';
 import 'package:vgreen_mobile/shared/widgets/bento_card.dart';
 import 'package:vgreen_mobile/shared/widgets/g_badge.dart';
@@ -13,16 +18,17 @@ import 'package:vgreen_mobile/shared/widgets/g_text_field.dart';
 
 /// Full-screen monitoring detail and field report submission page without
 /// bottom navigation bar.
-class MonitoringDetailPage extends StatefulWidget {
+class MonitoringDetailPage extends ConsumerStatefulWidget {
   const MonitoringDetailPage({required this.station, super.key});
 
   final StationTask station;
 
   @override
-  State<MonitoringDetailPage> createState() => _MonitoringDetailPageState();
+  ConsumerState<MonitoringDetailPage> createState() =>
+      _MonitoringDetailPageState();
 }
 
-class _MonitoringDetailPageState extends State<MonitoringDetailPage> {
+class _MonitoringDetailPageState extends ConsumerState<MonitoringDetailPage> {
   static const List<String> _fullWeekdayNames = [
     'Senin',
     'Selasa',
@@ -52,6 +58,8 @@ class _MonitoringDetailPageState extends State<MonitoringDetailPage> {
   late PhysicalCondition _selectedCondition;
   late final TextEditingController _notesController;
   late List<MonitoringPhotoSlot> _photoSlots;
+  late final String _draftId;
+  String? _processingSlotId;
   bool _isSubmitting = false;
 
   bool get _isEditable =>
@@ -63,6 +71,7 @@ class _MonitoringDetailPageState extends State<MonitoringDetailPage> {
   @override
   void initState() {
     super.initState();
+    _draftId = generateClientRefUuid();
     _selectedStage = MonitoringFieldStage.initialMonitoring;
     _selectedCondition = PhysicalCondition.prime;
     _notesController = TextEditingController(
@@ -83,10 +92,23 @@ class _MonitoringDetailPageState extends State<MonitoringDetailPage> {
     return '$weekday, ${date.day} $month ${date.year}';
   }
 
-  Future<void> _pickMockPhoto(MonitoringPhotoSlot slot) async {
-    if (!_isEditable) return;
+  Future<void> _handleSlotTap(MonitoringPhotoSlot slot) async {
+    if (_processingSlotId != null) return;
 
-    final source = await showModalBottomSheet<String>(
+    if (slot.hasLocalFile) {
+      await _openPhotoPreview(slot);
+      return;
+    }
+
+    if (_isEditable) {
+      await _openSourcePicker(slot);
+    }
+  }
+
+  Future<void> _openSourcePicker(MonitoringPhotoSlot slot) async {
+    if (!_isEditable || _processingSlotId != null) return;
+
+    final source = await showModalBottomSheet<PhotoCaptureSource>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -110,7 +132,7 @@ class _MonitoringDetailPageState extends State<MonitoringDetailPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${slot.angleLabel} · Simulasi unggah foto lapangan',
+                  '${slot.angleLabel} · Foto otomatis diberi watermark & dikompres',
                   style: textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -119,11 +141,12 @@ class _MonitoringDetailPageState extends State<MonitoringDetailPage> {
                 ListTile(
                   leading: Icon(LucideIcons.camera, color: colorScheme.primary),
                   title: const Text('Ambil Foto Kamera'),
-                  subtitle: const Text('Simulasi tangkap foto langsung'),
+                  subtitle: const Text('Tangkap langsung dari kamera lapangan'),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  onTap: () => Navigator.of(sheetContext).pop('camera'),
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(PhotoCaptureSource.camera),
                 ),
                 ListTile(
                   leading: Icon(
@@ -131,11 +154,15 @@ class _MonitoringDetailPageState extends State<MonitoringDetailPage> {
                     color: colorScheme.onSurfaceVariant,
                   ),
                   title: const Text('Pilih dari Galeri'),
-                  subtitle: const Text('Simulasi pilih foto perangkat'),
+                  subtitle: const Text(
+                    'Pilih foto yang tersimpan di perangkat',
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  onTap: () => Navigator.of(sheetContext).pop('gallery'),
+                  onTap: () =>
+                      Navigator.of(sheetContext)
+                          .pop(PhotoCaptureSource.gallery),
                 ),
               ],
             ),
@@ -145,19 +172,82 @@ class _MonitoringDetailPageState extends State<MonitoringDetailPage> {
     );
 
     if (!mounted || source == null) return;
-    setState(() {
-      _photoSlots = _photoSlots
-          .map(
-            (item) => item.id == slot.id
-                ? item.copyWith(mockPhotoPath: 'mock://$source/${slot.id}.jpg')
-                : item,
-          )
-          .toList();
-    });
+
+    setState(() => _processingSlotId = slot.id);
+    try {
+      final result = await ref
+          .read(monitoringPhotoServiceProvider)
+          .captureAndProcess(
+            source: source,
+            draftId: _draftId,
+            slotId: slot.id,
+            stationCode: widget.station.code,
+            stationName: widget.station.name,
+            slotTitle: slot.title,
+          );
+      if (!mounted || result == null) return;
+
+      setState(() {
+        _photoSlots = _photoSlots
+            .map(
+              (item) => item.id == slot.id
+                  ? item.copyWith(
+                      localPath: result.localPath,
+                      latitude: result.latitude,
+                      longitude: result.longitude,
+                      takenAtUtc: result.takenAtUtc,
+                      fileSizeBytes: result.fileSizeBytes,
+                    )
+                  : item,
+            )
+            .toList();
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Gagal memproses foto. Pastikan izin kamera aktif lalu coba lagi.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _processingSlotId = null);
+      }
+    }
   }
 
-  void _clearPhoto(MonitoringPhotoSlot slot) {
+  Future<void> _openPhotoPreview(MonitoringPhotoSlot slot) async {
+    final action = await Navigator.of(context).push<_PreviewAction>(
+      MaterialPageRoute<_PreviewAction>(
+        fullscreenDialog: true,
+        builder: (_) => _PhotoPreviewPage(slot: slot, isEditable: _isEditable),
+      ),
+    );
+    if (!mounted || action == null) return;
+
+    switch (action) {
+      case _PreviewAction.retake:
+        await _openSourcePicker(slot);
+      case _PreviewAction.delete:
+        await _clearPhoto(slot);
+    }
+  }
+
+  Future<void> _confirmAndClearPhoto(MonitoringPhotoSlot slot) async {
     if (!_isEditable) return;
+    final confirmed = await _showDeletePhotoConfirmDialog(
+      context,
+      slotTitle: slot.title,
+    );
+    if (!mounted || !confirmed) return;
+    await _clearPhoto(slot);
+  }
+
+  Future<void> _clearPhoto(MonitoringPhotoSlot slot) async {
+    if (!_isEditable) return;
+    final previousPath = slot.localPath;
     setState(() {
       _photoSlots = _photoSlots
           .map(
@@ -166,6 +256,9 @@ class _MonitoringDetailPageState extends State<MonitoringDetailPage> {
           )
           .toList();
     });
+    await ref
+        .read(monitoringPhotoServiceProvider)
+        .deleteDraftPhoto(previousPath);
   }
 
   Future<void> _handleSubmit() async {
@@ -348,8 +441,9 @@ class _MonitoringDetailPageState extends State<MonitoringDetailPage> {
                               child: _PhotoChecklistRow(
                                 slot: slot,
                                 isEditable: _isEditable,
-                                onTap: () => _pickMockPhoto(slot),
-                                onClear: () => _clearPhoto(slot),
+                                isProcessing: _processingSlotId == slot.id,
+                                onTap: () => _handleSlotTap(slot),
+                                onClear: () => _confirmAndClearPhoto(slot),
                               ),
                             ),
                           ),
@@ -885,14 +979,27 @@ class _PhotoChecklistRow extends StatelessWidget {
   const _PhotoChecklistRow({
     required this.slot,
     required this.isEditable,
+    this.isProcessing = false,
     required this.onTap,
     required this.onClear,
   });
 
   final MonitoringPhotoSlot slot;
   final bool isEditable;
+  final bool isProcessing;
   final VoidCallback onTap;
   final VoidCallback onClear;
+
+  String _subtitleText() {
+    if (isProcessing) return 'Memproses watermark & kompresi…';
+    if (!slot.isFilled) return slot.angleLabel;
+    final bytes = slot.fileSizeBytes;
+    if (bytes != null && bytes > 0) {
+      final kb = (bytes / 1024).round();
+      return '${slot.angleLabel} · $kb KB · Ketuk untuk preview';
+    }
+    return '${slot.angleLabel} · Terunggah';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -901,6 +1008,8 @@ class _PhotoChecklistRow extends StatelessWidget {
     final textTheme = theme.textTheme;
     final isDark = theme.brightness == Brightness.dark;
     final isFilled = slot.isFilled;
+    final hasLocalFile =
+        slot.hasLocalFile && File(slot.localPath!).existsSync();
     const successGreen = Color(0xFF16A34A);
 
     return BentoCard(
@@ -921,7 +1030,7 @@ class _PhotoChecklistRow extends StatelessWidget {
           offset: const Offset(0, 4),
         ),
       ],
-      onTap: isEditable ? onTap : null,
+      onTap: (isEditable || slot.hasLocalFile) && !isProcessing ? onTap : null,
       child: Row(
         children: [
           Container(
@@ -938,12 +1047,29 @@ class _PhotoChecklistRow extends StatelessWidget {
                     : colorScheme.outlineVariant.withValues(alpha: 0.5),
               ),
             ),
+            clipBehavior: Clip.antiAlias,
             alignment: Alignment.center,
-            child: Icon(
-              isFilled ? LucideIcons.circleCheck : LucideIcons.camera,
-              size: 20,
-              color: isFilled ? successGreen : colorScheme.onSurfaceVariant,
-            ),
+            child: isProcessing
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : hasLocalFile
+                ? Image.file(
+                    File(slot.localPath!),
+                    width: 52,
+                    height: 52,
+                    fit: BoxFit.cover,
+                    cacheWidth: 160,
+                  )
+                : Icon(
+                    isFilled ? LucideIcons.circleCheck : LucideIcons.camera,
+                    size: 20,
+                    color: isFilled
+                        ? successGreen
+                        : colorScheme.onSurfaceVariant,
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -959,7 +1085,9 @@ class _PhotoChecklistRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  isFilled ? '${slot.angleLabel} · Terunggah' : slot.angleLabel,
+                  _subtitleText(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: textTheme.bodySmall?.copyWith(
                     color: isFilled
                         ? successGreen
@@ -975,7 +1103,7 @@ class _PhotoChecklistRow extends StatelessWidget {
             isFilled
                 ? IconButton(
                     tooltip: 'Hapus foto ${slot.title}',
-                    onPressed: onClear,
+                    onPressed: isProcessing ? null : onClear,
                     icon: Icon(
                       LucideIcons.trash2,
                       size: 18,
@@ -1009,4 +1137,166 @@ class _PhotoChecklistRow extends StatelessWidget {
       ),
     );
   }
+}
+
+enum _PreviewAction { retake, delete }
+
+class _PhotoPreviewPage extends StatelessWidget {
+  const _PhotoPreviewPage({required this.slot, required this.isEditable});
+
+  final MonitoringPhotoSlot slot;
+  final bool isEditable;
+
+  String _formatMetadata() {
+    final parts = <String>[slot.angleLabel];
+    final takenAt = slot.takenAtUtc;
+    if (takenAt != null) {
+      final wib = takenAt.toUtc().add(const Duration(hours: 7));
+      final hh = wib.hour.toString().padLeft(2, '0');
+      final mm = wib.minute.toString().padLeft(2, '0');
+      parts.add('$hh:$mm WIB');
+    }
+    final bytes = slot.fileSizeBytes;
+    if (bytes != null && bytes > 0) {
+      parts.add('${(bytes / 1024).round()} KB');
+    }
+    if (slot.latitude != null && slot.longitude != null) {
+      parts.add(
+        '${slot.latitude!.toStringAsFixed(5)}, ${slot.longitude!.toStringAsFixed(5)}',
+      );
+    }
+    return parts.join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Tutup preview',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(LucideIcons.x, color: Colors.white),
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          slot.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleMedium?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          _formatMetadata(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: InteractiveViewer(
+                minScale: 1.0,
+                maxScale: 4.0,
+                child: Center(
+                  child: Image.file(File(slot.localPath!), fit: BoxFit.contain),
+                ),
+              ),
+            ),
+            if (isEditable)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: colorScheme.error,
+                          side: BorderSide(color: colorScheme.error),
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        onPressed: () async {
+                          final confirmed = await _showDeletePhotoConfirmDialog(
+                            context,
+                            slotTitle: slot.title,
+                          );
+                          if (!context.mounted || !confirmed) return;
+                          Navigator.of(context).pop(_PreviewAction.delete);
+                        },
+                        icon: const Icon(LucideIcons.trash2, size: 18),
+                        label: const Text('Hapus'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        onPressed: () =>
+                            Navigator.of(context).pop(_PreviewAction.retake),
+                        icon: const Icon(LucideIcons.camera, size: 18),
+                        label: const Text('Ambil Ulang'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<bool> _showDeletePhotoConfirmDialog(
+  BuildContext context, {
+  required String slotTitle,
+}) async {
+  final colorScheme = Theme.of(context).colorScheme;
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Hapus Foto?'),
+      content: Text(
+        'Foto "$slotTitle" yang sudah diambil akan dihapus dari draf lokal.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: colorScheme.error,
+            foregroundColor: colorScheme.onError,
+          ),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('Hapus'),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
 }
