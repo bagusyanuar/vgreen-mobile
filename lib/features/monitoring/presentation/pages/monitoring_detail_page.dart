@@ -566,7 +566,7 @@ class _StationHeaderCard extends StatelessWidget {
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
-                            '${station.address} · ${station.distanceLabel}',
+                            station.address,
                             style: textTheme.bodySmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                             ),

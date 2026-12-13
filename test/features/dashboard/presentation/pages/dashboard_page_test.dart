@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:vgreen_mobile/features/auth/data/datasources/auth_mock_datasource.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
+import 'package:vgreen_mobile/features/dashboard/data/datasources/dashboard_mock_datasource.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_loading_skeleton.dart';
@@ -24,6 +25,11 @@ void main() {
         ),
         stationsRemoteDataSourceProvider.overrideWithValue(
           const StationsMockDataSourceImpl(),
+        ),
+        dashboardRemoteDataSourceProvider.overrideWith(
+          (ref) => DashboardMockDataSourceImpl(
+            delay: ref.watch(dashboardMockDelayProvider),
+          ),
         ),
         dashboardMockDelayProvider.overrideWithValue(dashboardDelay),
       ],
@@ -169,6 +175,9 @@ void main() {
           overrides: [
             authRemoteDataSourceProvider.overrideWithValue(
               const AuthMockDataSourceImpl(latency: Duration.zero),
+            ),
+            dashboardRemoteDataSourceProvider.overrideWithValue(
+              const DashboardMockDataSourceImpl(delay: Duration.zero),
             ),
             dashboardMockDelayProvider.overrideWithValue(Duration.zero),
             stationStatusSummaryProvider.overrideWith(

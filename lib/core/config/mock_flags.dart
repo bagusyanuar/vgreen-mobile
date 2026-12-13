@@ -4,5 +4,5 @@
 abstract final class MockFlags {
   static const bool auth = false;
   static const bool stations = false;
-  static const bool dashboard = true;
+  static const bool dashboard = false;
 }

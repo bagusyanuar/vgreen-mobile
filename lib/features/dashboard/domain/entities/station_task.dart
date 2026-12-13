@@ -11,12 +11,14 @@ class StationTask {
     required this.code,
     required this.name,
     required this.address,
-    required this.distanceLabel,
+    this.distanceLabel = '',
     required this.vehicleType,
     required this.status,
     required this.hasPhotoDocumentation,
     required this.scheduledDate,
     this.reviewNote,
+    this.scheduleId,
+    this.reportId,
   });
 
   final String id;
@@ -29,6 +31,8 @@ class StationTask {
   final bool hasPhotoDocumentation;
   final DateTime scheduledDate;
   final String? reviewNote;
+  final String? scheduleId;
+  final String? reportId;
 }
 
 /// Summary metrics shown on the officer field dashboard.

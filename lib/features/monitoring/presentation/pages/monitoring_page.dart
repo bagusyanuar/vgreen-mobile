@@ -356,16 +356,15 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
             else
               Expanded(
                 child: ref
-                    .watch(dashboardOverviewProvider)
+                    .watch(dashboardSchedulesProvider)
                     .when(
                       skipLoadingOnRefresh: false,
                       loading: () => const DashboardLoadingSkeleton(),
                       error: (_, _) => DashboardErrorView(
                         onRetry: () =>
-                            ref.invalidate(dashboardOverviewProvider),
+                            ref.invalidate(dashboardSchedulesProvider),
                       ),
-                      data: (overview) =>
-                          _buildBody(context, overview.stations),
+                      data: (stations) => _buildBody(context, stations),
                     ),
               ),
           ],
@@ -600,8 +599,8 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
           child: RefreshIndicator(
             onRefresh: () async {
               if (widget.stations == null) {
-                ref.invalidate(dashboardOverviewProvider);
-                await ref.read(dashboardOverviewProvider.future);
+                ref.invalidate(dashboardSchedulesProvider);
+                await ref.read(dashboardSchedulesProvider.future);
               }
             },
             child: groupedTasks.isEmpty

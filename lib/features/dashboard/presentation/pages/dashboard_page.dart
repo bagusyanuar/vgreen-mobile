@@ -61,7 +61,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final authState = ref.watch(authProvider);
-    final overviewAsync = ref.watch(dashboardOverviewProvider);
+    final schedulesAsync = ref.watch(dashboardSchedulesProvider);
     final stationStatusAsync = ref.watch(stationStatusSummaryProvider);
     final user = switch (authState) {
       AsyncData<AuthSession?>(:final value) => value?.user,
@@ -91,17 +91,17 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                     index: _currentIndex,
                     children: [
                       _DashboardHomeContent(
-                        overviewAsync: overviewAsync,
+                        schedulesAsync: schedulesAsync,
                         stationStatusAsync: stationStatusAsync,
                         onRetry: () {
-                          ref.invalidate(dashboardOverviewProvider);
+                          ref.invalidate(dashboardSchedulesProvider);
                           ref.invalidate(stationStatusSummaryProvider);
                         },
                         onRefresh: () async {
-                          ref.invalidate(dashboardOverviewProvider);
+                          ref.invalidate(dashboardSchedulesProvider);
                           ref.invalidate(stationStatusSummaryProvider);
                           await Future.wait([
-                            ref.read(dashboardOverviewProvider.future),
+                            ref.read(dashboardSchedulesProvider.future),
                             ref.read(stationStatusSummaryProvider.future),
                           ]);
                         },
@@ -159,7 +159,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 
 class _DashboardHomeContent extends StatelessWidget {
   const _DashboardHomeContent({
-    required this.overviewAsync,
+    required this.schedulesAsync,
     required this.stationStatusAsync,
     required this.onRetry,
     required this.onRefresh,
@@ -171,7 +171,7 @@ class _DashboardHomeContent extends StatelessWidget {
     required this.onStationTap,
   });
 
-  final AsyncValue<DashboardOverview> overviewAsync;
+  final AsyncValue<List<StationTask>> schedulesAsync;
   final AsyncValue<StationStatusCounts> stationStatusAsync;
   final VoidCallback onRetry;
   final Future<void> Function() onRefresh;
@@ -184,31 +184,51 @@ class _DashboardHomeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (overviewAsync.isLoading || stationStatusAsync.isLoading) {
+    if (schedulesAsync.isLoading || stationStatusAsync.isLoading) {
       return const DashboardLoadingSkeleton();
     }
-    if (overviewAsync.hasError || stationStatusAsync.hasError) {
+    if (schedulesAsync.hasError || stationStatusAsync.hasError) {
       return DashboardErrorView(onRetry: onRetry);
     }
 
-    final overview = overviewAsync.value;
+    final schedules = schedulesAsync.value;
     final stationCounts = stationStatusAsync.value;
-    if (overview == null || stationCounts == null) {
+    if (schedules == null || stationCounts == null) {
       return const DashboardLoadingSkeleton();
     }
 
-    final mergedSummary = overview.summary.copyWith(
+    final summary = DashboardSummary(
+      completedCount: schedules
+          .where((s) => s.status == StationSurveyStatus.approved)
+          .length,
+      totalAssignedCount: schedules.length,
+      newFromAdminCount: schedules
+          .where((s) => s.status == StationSurveyStatus.needsSurvey)
+          .length,
       totalStationsCount: stationCounts.total,
       liveStationsCount: stationCounts.live,
       inProgressStationsCount: stationCounts.inProgress,
       surveyStationsCount: stationCounts.onHold,
+      priorityStation: schedules.isNotEmpty
+          ? schedules.first
+          : StationTask(
+              id: '',
+              code: '',
+              name: '',
+              address: '',
+              vehicleType: StationVehicleType.car,
+              status: StationSurveyStatus.needsSurvey,
+              hasPhotoDocumentation: false,
+              scheduledDate: DateTime.now(),
+            ),
+      upcomingStationCodes: const [],
     );
 
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: _DashboardHomeTab(
-        summary: mergedSummary,
-        stations: overview.stations,
+        summary: summary,
+        stations: schedules,
         onOpenMonitoring: onOpenMonitoring,
         onOpenStations: onOpenStations,
         onOpenLiveStations: onOpenLiveStations,

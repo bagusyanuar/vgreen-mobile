@@ -179,7 +179,7 @@ class StationTaskCard extends StatelessWidget {
                           const SizedBox(width: 5),
                           Expanded(
                             child: Text(
-                              '${station.address} · ${station.distanceLabel}',
+                              station.address,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: textTheme.bodySmall?.copyWith(
