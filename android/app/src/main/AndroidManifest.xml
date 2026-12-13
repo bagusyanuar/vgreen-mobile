@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required for REST API (/api/v1) requests in release builds (debug manifest only covers dev) -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Required to capture 7-angle monitoring photos directly from the device camera -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <!-- Required to tag GPS coordinates (lat/lng) on monitoring photos and reports -->

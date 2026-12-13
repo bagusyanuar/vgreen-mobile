@@ -1,7 +1,10 @@
-.PHONY: dev staging prod build-dev build-staging build-prod format analyze test check get clean
+.PHONY: dev dev-release staging prod build-dev build-staging build-prod format analyze test check get clean
 
 dev:
 	flutter run --dart-define-from-file=.env.dev.json
+
+dev-release:
+	flutter run --release --dart-define-from-file=.env.dev.json
 
 staging:
 	flutter run --dart-define-from-file=.env.staging.json
