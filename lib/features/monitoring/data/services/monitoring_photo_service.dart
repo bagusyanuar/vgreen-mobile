@@ -44,6 +44,8 @@ abstract interface class MonitoringPhotoService {
   Future<void> deleteDraftPhoto(String? localPath);
 
   Future<void> clearDraftDirectory(String draftId);
+
+  Future<({double latitude, double longitude})?> tryGetCurrentCoordinates();
 }
 
 /// Device-backed [MonitoringPhotoService] using `image_picker`, `geolocator`,
@@ -179,6 +181,14 @@ class MonitoringPhotoServiceImpl implements MonitoringPhotoService {
       await dir.create(recursive: true);
     }
     return File('${dir.path}$sep$slotId.jpg');
+  }
+
+  @override
+  Future<({double latitude, double longitude})?>
+  tryGetCurrentCoordinates() async {
+    final pos = await _tryGetCurrentPosition();
+    if (pos == null) return null;
+    return (latitude: pos.latitude, longitude: pos.longitude);
   }
 
   Future<Position?> _tryGetCurrentPosition() async {

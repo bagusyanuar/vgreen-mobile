@@ -19,6 +19,8 @@ class StationTask {
     this.reviewNote,
     this.scheduleId,
     this.reportId,
+    this.latitude,
+    this.longitude,
   });
 
   final String id;
@@ -33,6 +35,8 @@ class StationTask {
   final String? reviewNote;
   final String? scheduleId;
   final String? reportId;
+  final double? latitude;
+  final double? longitude;
 }
 
 /// Summary metrics shown on the officer field dashboard.

@@ -16,7 +16,7 @@ enum MonitoringFieldStage {
   final String subtitle;
 }
 
-/// Physical & electrical condition rating for the EV station site.
+/// Condition rating for an EV station site or an individual charger machine.
 enum PhysicalCondition {
   prime(label: 'Prima / Baik', subtitle: 'Laik Operasi Penuh'),
   fair(label: 'Cukup', subtitle: 'Berfungsi Normal'),
@@ -50,6 +50,7 @@ class MonitoringPhotoSlot {
     required this.angleLabel,
     this.isRequired = true,
     this.localPath,
+    this.remoteUrl,
     this.latitude,
     this.longitude,
     this.takenAtUtc,
@@ -62,17 +63,24 @@ class MonitoringPhotoSlot {
   final String angleLabel;
   final bool isRequired;
   final String? localPath;
+  final String? remoteUrl;
   final double? latitude;
   final double? longitude;
   final DateTime? takenAtUtc;
   final int? fileSizeBytes;
 
-  bool get isFilled => localPath != null && localPath!.isNotEmpty;
+  bool get hasLocalPath => localPath != null && localPath!.isNotEmpty;
 
-  bool get hasLocalFile => isFilled && !localPath!.startsWith('mock://');
+  bool get hasLocalFile => hasLocalPath && !localPath!.startsWith('mock://');
+
+  bool get hasRemoteUrl => remoteUrl != null && remoteUrl!.isNotEmpty;
+
+  /// True when either a newly captured local photo or a server photo exists.
+  bool get isFilled => hasLocalPath || hasRemoteUrl;
 
   MonitoringPhotoSlot copyWith({
     String? localPath,
+    String? remoteUrl,
     double? latitude,
     double? longitude,
     DateTime? takenAtUtc,
@@ -86,6 +94,7 @@ class MonitoringPhotoSlot {
       angleLabel: angleLabel,
       isRequired: isRequired,
       localPath: clearPhoto ? null : (localPath ?? this.localPath),
+      remoteUrl: clearPhoto ? null : (remoteUrl ?? this.remoteUrl),
       latitude: clearPhoto ? null : (latitude ?? this.latitude),
       longitude: clearPhoto ? null : (longitude ?? this.longitude),
       takenAtUtc: clearPhoto ? null : (takenAtUtc ?? this.takenAtUtc),
@@ -160,4 +169,98 @@ List<MonitoringPhotoSlot> createDefaultPhotoSlots({bool prefillAll = false}) {
   return slots
       .map((s) => s.copyWith(localPath: 'mock://camera/${s.id}.jpg'))
       .toList();
+}
+
+/// Charger machine metadata sourced from `GET /api/v1/stations/{id}`.
+class StationMachine {
+  const StationMachine({
+    required this.id,
+    required this.name,
+    required this.slotOrGunCount,
+    required this.status,
+    this.brand,
+    this.modelSeries,
+    this.serialNumber,
+    this.powerCapacityKw,
+    this.socketTypes,
+  });
+
+  final String id;
+  final String name;
+  final String? brand;
+  final String? modelSeries;
+  final String? serialNumber;
+  final int? powerCapacityKw;
+  final String? socketTypes;
+  final int slotOrGunCount;
+  final String status;
+
+  /// Compact single-line specification summary for card headers.
+  String get specSummary {
+    final parts = <String>[
+      if (brand != null && brand!.trim().isNotEmpty) brand!.trim(),
+      if (modelSeries != null && modelSeries!.trim().isNotEmpty)
+        modelSeries!.trim(),
+      if (powerCapacityKw != null) '$powerCapacityKw kW',
+      if (socketTypes != null && socketTypes!.trim().isNotEmpty)
+        socketTypes!.trim(),
+      '$slotOrGunCount gun',
+    ];
+    return parts.join(' · ');
+  }
+}
+
+/// Per-machine condition assessment submitted as `machine_conditions[]`.
+class MachineConditionEntry {
+  const MachineConditionEntry({
+    required this.machine,
+    this.condition,
+    this.notes = '',
+  });
+
+  final StationMachine machine;
+  final PhysicalCondition? condition;
+  final String notes;
+
+  bool get isRated => condition != null;
+
+  MachineConditionEntry copyWith({
+    PhysicalCondition? condition,
+    String? notes,
+  }) {
+    return MachineConditionEntry(
+      machine: machine,
+      condition: condition ?? this.condition,
+      notes: notes ?? this.notes,
+    );
+  }
+}
+
+/// Temporary sample machines for layout preview before `GET /stations/{id}`
+/// is integrated into [MonitoringDetailPage].
+List<StationMachine> createSampleStationMachines() {
+  return const [
+    StationMachine(
+      id: 'sample-machine-1',
+      name: 'DC Fast Charger 01',
+      brand: 'ABB',
+      modelSeries: 'Terra 124',
+      serialNumber: 'ABB-T124-001',
+      powerCapacityKw: 120,
+      socketTypes: 'CCS2',
+      slotOrGunCount: 2,
+      status: 'OPERATIONAL',
+    ),
+    StationMachine(
+      id: 'sample-machine-2',
+      name: 'AC Wallbox 02',
+      brand: 'Schneider',
+      modelSeries: 'EVlink Pro',
+      serialNumber: 'SCH-EVP-002',
+      powerCapacityKw: 22,
+      socketTypes: 'Type 2',
+      slotOrGunCount: 1,
+      status: 'OFFLINE',
+    ),
+  ];
 }

@@ -178,6 +178,7 @@ abstract final class HttpErrorMapper {
       403 => 'Anda tidak memiliki akses untuk melakukan aksi ini.',
       404 => 'Data yang diminta tidak ditemukan.',
       409 => 'Terjadi konflik data. Silakan periksa kembali.',
+      413 => 'Ukuran unggahan terlalu besar. Pastikan tiap foto di bawah 1 MB.',
       429 => 'Terlalu banyak permintaan. Coba lagi sebentar.',
       500 => 'Terjadi kesalahan internal pada server.',
       502 || 503 || 504 => 'Server sedang tidak tersedia. Coba lagi nanti.',

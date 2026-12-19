@@ -62,6 +62,8 @@ extension ScheduleStationMapper on ScheduleStationModel {
       reportId: report?.id?.trim().isNotEmpty == true
           ? report!.id!.trim()
           : null,
+      latitude: summary.coordinates?.latitude,
+      longitude: summary.coordinates?.longitude,
     );
   }
 

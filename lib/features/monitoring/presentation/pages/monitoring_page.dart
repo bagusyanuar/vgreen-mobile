@@ -4,10 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:vgreen_mobile/core/theme/bento_tokens.dart';
 import 'package:vgreen_mobile/features/dashboard/domain/entities/station_task.dart';
-import 'package:vgreen_mobile/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_loading_skeleton.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/station_task_card.dart';
 import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_detail_page.dart';
+import 'package:vgreen_mobile/features/monitoring/presentation/providers/monitoring_providers.dart';
 import 'package:vgreen_mobile/features/stations/presentation/widgets/stations_top_bar.dart';
 import 'package:vgreen_mobile/shared/widgets/bento_card.dart';
 import 'package:vgreen_mobile/shared/widgets/g_badge.dart';
@@ -103,6 +103,14 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
         _selectedMonth.month + delta,
       );
     });
+  }
+
+  ScheduleDateRange get _activeRange {
+    final range = _selectedDateRange;
+    if (range != null) {
+      return ScheduleDateRange(from: range.start, to: range.end);
+    }
+    return ScheduleDateRange.forMonth(_selectedMonth);
   }
 
   void _resetFilters() {
@@ -257,10 +265,21 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
         cancelText: 'Batal',
       );
       if (!mounted || picked == null) return;
+      final candidate = ScheduleDateRange(from: picked.start, to: picked.end);
+      if (candidate.exceedsMaxDays) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Rentang tanggal maksimal ${ScheduleDateRange.maxDays} hari.',
+            ),
+          ),
+        );
+        return;
+      }
       setState(() {
         _selectedDateRange = DateTimeRange(
-          start: _dateOnly(picked.start),
-          end: _dateOnly(picked.end),
+          start: candidate.from,
+          end: candidate.to,
         );
       });
     }
@@ -339,6 +358,10 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final activeRange = _activeRange;
+    final AsyncValue<List<StationTask>> schedulesState = widget.stations != null
+        ? AsyncData<List<StationTask>>(widget.stations!)
+        : ref.watch(monitoringSchedulesProvider(activeRange));
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -351,55 +374,73 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
               title: 'Jadwal Monitoring',
               onBack: () => Navigator.of(context).pop(),
             ),
-            if (widget.stations != null)
-              Expanded(child: _buildBody(context, widget.stations!))
-            else
-              Expanded(
-                child: ref
-                    .watch(dashboardSchedulesProvider)
-                    .when(
-                      skipLoadingOnRefresh: false,
-                      loading: () => const DashboardLoadingSkeleton(),
-                      error: (_, _) => DashboardErrorView(
-                        onRetry: () =>
-                            ref.invalidate(dashboardSchedulesProvider),
-                      ),
-                      data: (stations) => _buildBody(context, stations),
-                    ),
+            Expanded(
+              child: _buildBody(
+                context,
+                schedulesState: schedulesState,
+                activeRange: activeRange,
               ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildBody(BuildContext context, List<StationTask> sourceStations) {
+  Widget _buildBody(
+    BuildContext context, {
+    required AsyncValue<List<StationTask>> schedulesState,
+    required ScheduleDateRange activeRange,
+  }) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    final periodAndSearchFiltered = _filterByPeriodAndSearch(sourceStations);
-    final filteredTasks = _filterByStatus(periodAndSearchFiltered);
-    final groupedTasks = _groupByDate(filteredTasks);
+    final sourceStations = schedulesState.asData?.value;
+    final hasData = sourceStations != null;
+    final periodAndSearchFiltered = hasData
+        ? _filterByPeriodAndSearch(sourceStations)
+        : const <StationTask>[];
+    final filteredTasks = hasData
+        ? _filterByStatus(periodAndSearchFiltered)
+        : const <StationTask>[];
+    final groupedTasks = hasData
+        ? _groupByDate(filteredTasks)
+        : const <({DateTime date, List<StationTask> tasks})>[];
 
-    final needsSurveyCount = periodAndSearchFiltered
-        .where((s) => s.status == StationSurveyStatus.needsSurvey)
-        .length;
-    final pendingCount = periodAndSearchFiltered
-        .where((s) => s.status == StationSurveyStatus.pendingReview)
-        .length;
-    final revisionCount = periodAndSearchFiltered
-        .where((s) => s.status == StationSurveyStatus.needsRevision)
-        .length;
-    final approvedCount = periodAndSearchFiltered
-        .where((s) => s.status == StationSurveyStatus.approved)
-        .length;
+    final needsSurveyCount = hasData
+        ? periodAndSearchFiltered
+              .where((s) => s.status == StationSurveyStatus.needsSurvey)
+              .length
+        : null;
+    final pendingCount = hasData
+        ? periodAndSearchFiltered
+              .where((s) => s.status == StationSurveyStatus.pendingReview)
+              .length
+        : null;
+    final revisionCount = hasData
+        ? periodAndSearchFiltered
+              .where((s) => s.status == StationSurveyStatus.needsRevision)
+              .length
+        : null;
+    final approvedCount = hasData
+        ? periodAndSearchFiltered
+              .where((s) => s.status == StationSurveyStatus.approved)
+              .length
+        : null;
 
     final monthLabel =
         '${_monthNames[_selectedMonth.month - 1]} ${_selectedMonth.year}';
+    final hasSearchOrStatusFilter =
+        _searchQuery.trim().isNotEmpty || _selectedStatus != null;
     final hasActiveFilters =
-        _searchQuery.trim().isNotEmpty ||
-        _selectedStatus != null ||
-        _selectedDateRange != null;
+        hasSearchOrStatusFilter || _selectedDateRange != null;
+
+    Future<void> onRefresh() async {
+      if (widget.stations == null) {
+        ref.invalidate(monitoringSchedulesProvider(activeRange));
+        await ref.read(monitoringSchedulesProvider(activeRange).future);
+      }
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -456,7 +497,7 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
             children: [
               GChip(
                 label: 'Semua',
-                count: periodAndSearchFiltered.length,
+                count: hasData ? periodAndSearchFiltered.length : null,
                 variant: GChipVariant.solid,
                 tone: GChipTone.primary,
                 backgroundColor: colorScheme.surfaceContainerLow,
@@ -584,104 +625,126 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
                         ],
                       ),
               ),
-              const SizedBox(width: 8),
-              GBadge(
-                label: '${filteredTasks.length} Titik',
-                size: GBadgeSize.small,
-                tone: filteredTasks.isEmpty
-                    ? GBadgeTone.neutral
-                    : GBadgeTone.primary,
-              ),
+              if (hasData) ...[
+                const SizedBox(width: 8),
+                GBadge(
+                  label: '${filteredTasks.length} Titik',
+                  size: GBadgeSize.small,
+                  tone: filteredTasks.isEmpty
+                      ? GBadgeTone.neutral
+                      : GBadgeTone.primary,
+                ),
+              ],
             ],
           ),
         ),
         Expanded(
-          child: RefreshIndicator(
-            onRefresh: () async {
-              if (widget.stations == null) {
-                ref.invalidate(dashboardSchedulesProvider);
-                await ref.read(dashboardSchedulesProvider.future);
-              }
-            },
-            child: groupedTasks.isEmpty
-                ? ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(
-                      BentoTokens.screenPadding,
-                      12,
-                      BentoTokens.screenPadding,
-                      32,
+          child: schedulesState.when(
+            skipLoadingOnRefresh: false,
+            loading: () => const _MonitoringListSkeleton(),
+            error: (_, _) => RefreshIndicator(
+              onRefresh: onRefresh,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  BentoTokens.screenPadding,
+                  12,
+                  BentoTokens.screenPadding,
+                  32,
+                ),
+                children: [
+                  DashboardErrorView(
+                    onRetry: () => ref.invalidate(
+                      monitoringSchedulesProvider(activeRange),
                     ),
-                    children: [
-                      _MonitoringEmptyState(
-                        hasActiveFilters: hasActiveFilters,
-                        onReset: _resetFilters,
+                  ),
+                ],
+              ),
+            ),
+            data: (_) => RefreshIndicator(
+              onRefresh: onRefresh,
+              child: groupedTasks.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(
+                        BentoTokens.screenPadding,
+                        12,
+                        BentoTokens.screenPadding,
+                        32,
                       ),
-                    ],
-                  )
-                : ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(
-                      BentoTokens.screenPadding,
-                      4,
-                      BentoTokens.screenPadding,
-                      32,
-                    ),
-                    itemCount: groupedTasks.length,
-                    itemBuilder: (context, index) {
-                      final group = groupedTasks[index];
-                      return Padding(
-                        padding: EdgeInsets.only(
-                          bottom: index == groupedTasks.length - 1 ? 0 : 16,
+                      children: [
+                        _MonitoringEmptyState(
+                          hasActiveFilters: hasActiveFilters,
+                          hasSearchOrStatusFilter: hasSearchOrStatusFilter,
+                          hasCustomRange: _selectedDateRange != null,
+                          onReset: _resetFilters,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                left: 2,
-                                right: 2,
-                                bottom: 10,
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      _formatGroupHeader(group.date),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: textTheme.labelLarge?.copyWith(
-                                        fontWeight: FontWeight.w700,
+                      ],
+                    )
+                  : ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(
+                        BentoTokens.screenPadding,
+                        4,
+                        BentoTokens.screenPadding,
+                        32,
+                      ),
+                      itemCount: groupedTasks.length,
+                      itemBuilder: (context, index) {
+                        final group = groupedTasks[index];
+                        return Padding(
+                          padding: EdgeInsets.only(
+                            bottom: index == groupedTasks.length - 1 ? 0 : 16,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  left: 2,
+                                  right: 2,
+                                  bottom: 10,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        _formatGroupHeader(group.date),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.labelLarge?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      '${group.tasks.length} Titik',
+                                      style: textTheme.labelSmall?.copyWith(
+                                        fontWeight: FontWeight.w600,
                                         color: colorScheme.onSurfaceVariant,
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    '${group.tasks.length} Titik',
-                                    style: textTheme.labelSmall?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            ...group.tasks.map(
-                              (task) => Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: StationTaskCard(
-                                  station: task,
-                                  expandRevisionNote: true,
-                                  onTap: () => _openStationPreview(task),
+                                  ],
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
+                              ...group.tasks.map(
+                                (task) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: StationTaskCard(
+                                    station: task,
+                                    expandRevisionNote: true,
+                                    onTap: () => _openStationPreview(task),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+            ),
           ),
         ),
       ],
@@ -726,10 +789,14 @@ class _MonthNavButton extends StatelessWidget {
 class _MonitoringEmptyState extends StatelessWidget {
   const _MonitoringEmptyState({
     required this.hasActiveFilters,
+    required this.hasSearchOrStatusFilter,
+    required this.hasCustomRange,
     required this.onReset,
   });
 
   final bool hasActiveFilters;
+  final bool hasSearchOrStatusFilter;
+  final bool hasCustomRange;
   final VoidCallback onReset;
 
   @override
@@ -784,9 +851,11 @@ class _MonitoringEmptyState extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                hasActiveFilters
+                hasSearchOrStatusFilter
                     ? 'Tidak ditemukan jadwal yang sesuai dengan pencarian atau filter.'
-                    : 'Belum ada penugasan monitoring pada bulan ini.',
+                    : (hasCustomRange
+                          ? 'Belum ada penugasan monitoring pada rentang tanggal ini.'
+                          : 'Belum ada penugasan monitoring pada bulan ini.'),
                 textAlign: TextAlign.center,
                 style: textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
@@ -804,6 +873,72 @@ class _MonitoringEmptyState extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _MonitoringListSkeleton extends StatefulWidget {
+  const _MonitoringListSkeleton();
+
+  @override
+  State<_MonitoringListSkeleton> createState() =>
+      _MonitoringListSkeletonState();
+}
+
+class _MonitoringListSkeletonState extends State<_MonitoringListSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _opacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat(reverse: true);
+    _opacity = Tween<double>(
+      begin: 0.45,
+      end: 0.95,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final boneColor = colorScheme.surfaceContainerHighest;
+
+    return AnimatedBuilder(
+      animation: _opacity,
+      builder: (context, child) =>
+          Opacity(opacity: _opacity.value, child: child),
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(
+          BentoTokens.screenPadding,
+          6,
+          BentoTokens.screenPadding,
+          32,
+        ),
+        children: [
+          for (var i = 0; i < 3; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
+            Container(
+              height: 112,
+              decoration: BoxDecoration(
+                color: boneColor,
+                borderRadius: BorderRadius.circular(18),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

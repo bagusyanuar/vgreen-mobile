@@ -2,10 +2,37 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:vgreen_mobile/core/error/failures.dart';
+import 'package:vgreen_mobile/core/error/result.dart';
 import 'package:vgreen_mobile/features/dashboard/domain/entities/station_task.dart';
+import 'package:vgreen_mobile/features/dashboard/domain/repositories/dashboard_repository.dart';
+import 'package:vgreen_mobile/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_floating_navbar.dart';
 import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_page.dart';
+import 'package:vgreen_mobile/features/monitoring/presentation/providers/monitoring_providers.dart';
 import 'package:vgreen_mobile/shared/widgets/g_chip.dart';
+
+class _FakeDashboardRepository implements DashboardRepository {
+  _FakeDashboardRepository(this.onFetchSchedules);
+
+  final Future<Result<List<StationTask>>> Function(DateTime from, DateTime to)
+  onFetchSchedules;
+  final List<ScheduleDateRange> requestedRanges = [];
+
+  @override
+  Future<DashboardOverview> fetchOverview() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Result<List<StationTask>>> fetchSchedules({
+    required DateTime from,
+    required DateTime to,
+  }) {
+    requestedRanges.add(ScheduleDateRange(from: from, to: to));
+    return onFetchSchedules(from, to);
+  }
+}
 
 void main() {
   final testStations = [
@@ -147,6 +174,142 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  group('ScheduleDateRange', () {
+    test('normalizes times and supports equality and month helper', () {
+      final a = ScheduleDateRange(
+        from: DateTime(2026, 12, 1, 23, 59),
+        to: DateTime(2026, 12, 31, 14, 30),
+      );
+      final b = ScheduleDateRange.forMonth(DateTime(2026, 12, 15));
+
+      expect(a, equals(b));
+      expect(a.hashCode, equals(b.hashCode));
+      expect(a.dayCount, 31);
+      expect(a.exceedsMaxDays, isFalse);
+    });
+
+    test('flags ranges longer than 31 inclusive days', () {
+      final range = ScheduleDateRange(
+        from: DateTime(2026, 12, 1),
+        to: DateTime(2027, 1, 1),
+      );
+
+      expect(range.dayCount, 32);
+      expect(range.exceedsMaxDays, isTrue);
+    });
+  });
+
+  testWidgets(
+    'MonitoringPage fetches schedules for each month and preset range',
+    (WidgetTester tester) async {
+      final repo = _FakeDashboardRepository((from, to) async {
+        final items = testStations
+            .where((task) {
+              final d = DateTime(
+                task.scheduledDate.year,
+                task.scheduledDate.month,
+                task.scheduledDate.day,
+              );
+              return !d.isBefore(from) && !d.isAfter(to);
+            })
+            .toList(growable: false);
+        return Success<List<StationTask>>(items);
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [dashboardRepositoryProvider.overrideWithValue(repo)],
+          child: MaterialApp(
+            home: MonitoringPage(initialMonth: DateTime(2026, 12)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        repo.requestedRanges,
+        equals([
+          ScheduleDateRange(
+            from: DateTime(2026, 12, 1),
+            to: DateTime(2026, 12, 31),
+          ),
+        ]),
+      );
+      expect(find.text('SPKLU Kemang Raya'), findsOneWidget);
+      expect(find.text('Swap Station Tebet'), findsNothing);
+
+      await tester.tap(find.byTooltip('Bulan berikutnya'));
+      await tester.pumpAndSettle();
+
+      expect(
+        repo.requestedRanges.last,
+        equals(
+          ScheduleDateRange(
+            from: DateTime(2027, 1, 1),
+            to: DateTime(2027, 1, 31),
+          ),
+        ),
+      );
+      expect(find.text('Swap Station Tebet'), findsOneWidget);
+      expect(find.text('SPKLU Kemang Raya'), findsNothing);
+
+      await tester.tap(find.byTooltip('Filter rentang tanggal'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('7 Hari ke Depan'));
+      await tester.pumpAndSettle();
+
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      expect(
+        repo.requestedRanges.last,
+        equals(
+          ScheduleDateRange(
+            from: today,
+            to: today.add(const Duration(days: 6)),
+          ),
+        ),
+      );
+    },
+  );
+
+  testWidgets(
+    'MonitoringPage keeps filter header on error and retries active range',
+    (WidgetTester tester) async {
+      var attempt = 0;
+      final repo = _FakeDashboardRepository((from, to) async {
+        attempt++;
+        if (attempt == 1) {
+          return const Err<List<StationTask>>(
+            NetworkFailure(message: 'Gagal memuat jadwal'),
+          );
+        }
+        return Success<List<StationTask>>(
+          testStations.where((t) => t.scheduledDate.month == 12).toList(),
+        );
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [dashboardRepositoryProvider.overrideWithValue(repo)],
+          child: MaterialApp(
+            home: MonitoringPage(initialMonth: DateTime(2026, 12)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Desember 2026'), findsOneWidget);
+      expect(find.byTooltip('Filter rentang tanggal'), findsOneWidget);
+      expect(find.text('Coba Lagi'), findsOneWidget);
+
+      await tester.tap(find.text('Coba Lagi'));
+      await tester.pumpAndSettle();
+
+      expect(attempt, 2);
+      expect(find.text('SPKLU Kemang Raya'), findsOneWidget);
     },
   );
 }
