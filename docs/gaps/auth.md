@@ -28,3 +28,9 @@
 2. **`device_token` FCM pada `POST /auth/logout` & `rememberMe`**
    - **Status**: `Deferred` (menunggu modul **Notifikasi / FCM**).
    - **Konteks**: `logout({String? deviceToken})` sudah siap menerima token FCM; token saat ini selalu dipersist di `SecureTokenStorage` sesuai panduan BE.
+3. **`POST /api/v1/auth/password` (Ganti kata sandi sendiri — baru `2026-12-17`)**
+   - **Status**: `Pending Audit` (menunggu audit fitur **Profile**).
+   - **Konteks**: Endpoint sudah aktif di server dev (`current_password`, `password`, `password_confirmation`; sukses `code: password_changed`; maks 5 req/menit).
+4. **Copy pesan "Lupa kata sandi?" di `LoginPage`**
+   - **Status**: `Open` (minor UI copy).
+   - **Konteks**: Kontrak BE `2026-12-11` menegaskan tidak ada API reset password dan meminta menampilkan pesan **"Hubungi admin PT SSI untuk mereset kata sandi."** Saat ini `LoginPage` masih menampilkan `"Fitur reset kata sandi segera hadir."`.

@@ -1,0 +1,1293 @@
+# Kontrak API Android V-Green SSI dalam OpenAPI 3.0.
+# Ditulis PM. Aturan format (dibaca test kelengkapan tanpa parser YAML):
+#   - path di bawah `paths:` ditulis dengan indentasi 2 spasi, method dengan 4 spasi
+#   - setiap route api.v1.* harus ada di sini, dan sebaliknya
+openapi: 3.0.3
+info:
+  title: V-Green SSI - API Android
+  version: 1.0.0
+  description: |
+    Kontrak `/api/v1` untuk aplikasi lapangan. Panduan per layar ada di halaman dokumentasi lainnya.
+
+    **Cara mencoba**
+
+    1. Jalankan `POST /auth/login` dengan akun uji (minta ke tim backend).
+    2. Salin `data.token`, klik **Authorize**, lalu tempel tanpa kata `Bearer`.
+    3. Token berlaku 60 menit. Setelah itu login lagi atau pakai `POST /auth/refresh`.
+
+    **Perhatian**
+
+    - Permintaan di sini mengenai server dev sungguhan: laporan yang dikirim benar-benar tersimpan dan
+      masuk ke daftar review admin. Pakai akun uji dan titik uji.
+    - Kirim selalu header `Accept: application/json`.
+    - Logika aplikasi membaca `code`, bukan `message`.
+    - Abaikan field dan jenis notifikasi yang tidak dikenal; keduanya bisa bertambah.
+    - Response 5xx dan 413 bisa datang tanpa bentuk standar.
+servers:
+  - url: https://dev.youseemobileled.com/api/v1
+    description: Server dev
+  - url: http://127.0.0.1:8000/api/v1
+    description: Server lokal
+  - url: http://10.0.2.2:8000/api/v1
+    description: Server lokal dari emulator Android
+security:
+  - bearerAuth: []
+tags:
+  - name: Login dan sesi
+  - name: Umum
+  - name: Penugasan dan stasiun
+  - name: Jadwal
+  - name: Laporan monitoring
+  - name: Kontrak V-Green
+  - name: Notifikasi
+  - name: Data master
+
+paths:
+  /auth/login:
+    post:
+      tags: [Login dan sesi]
+      operationId: login
+      summary: Login
+      description: Tanpa token. Maksimum 5 percobaan per menit per email dan IP.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: petugas@contoh.id }
+                password: { type: string, format: password, example: rahasia123 }
+                device_name: { type: string, description: 'Nama perangkat, mis. model HP', example: Samsung A15 }
+      responses:
+        '200':
+          description: 'Berhasil, `code: authenticated`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+        '401':
+          description: '`invalid_credentials`: email atau kata sandi salah'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, code: invalid_credentials, message: Kombinasi email dan password tidak sesuai., data: null }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/refresh:
+    post:
+      tags: [Login dan sesi]
+      operationId: refreshToken
+      summary: Tukar refresh token dengan pasangan token baru
+      description: |
+        Tanpa Bearer. Maksimum 10 per menit per IP. Refresh token sekali pakai: ganti **kedua** token
+        yang tersimpan. Bila respons hilang karena timeout, token yang sama boleh diulang dalam 30 detik.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        '200':
+          description: 'Berhasil, `code: authenticated`. Bentuk sama dengan login'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+        '401':
+          description: '`refresh_invalid`: hapus token dan kembali ke layar login'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/password:
+    post:
+      tags: [Login dan sesi]
+      operationId: changePassword
+      summary: Ganti kata sandi sendiri
+      description: |
+        Maksimum 5 per menit. Sesi perangkat ini tetap berlaku, sesi di perangkat lain dicabut.
+        Kata sandi lama yang salah dijawab 422 dengan key `current_password`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, password, password_confirmation]
+              properties:
+                current_password: { type: string, format: password }
+                password: { type: string, format: password, minLength: 8, description: Harus berbeda dari kata sandi saat ini }
+                password_confirmation: { type: string, format: password, description: Sama dengan `password` }
+      responses:
+        '200':
+          description: 'Berhasil, `code: password_changed`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmptyResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/logout:
+    post:
+      tags: [Login dan sesi]
+      operationId: logout
+      summary: Keluar
+      description: Mencabut token akses dan refresh token perangkat ini. Perangkat lain tetap login.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                device_token: { type: string, description: Token FCM perangkat ini supaya berhenti menerima push }
+      responses:
+        '200':
+          description: 'Berhasil, `code: logged_out`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmptyResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+
+  /auth/me:
+    get:
+      tags: [Login dan sesi]
+      operationId: me
+      summary: Profil dan cek sesi
+      responses:
+        '200':
+          description: Profil pengguna
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+
+  /app/version:
+    get:
+      tags: [Umum]
+      operationId: appVersion
+      summary: Cek versi aplikasi
+      description: |
+        Tanpa token. Build terpasang di bawah `min_build`: wajib update. Di bawah `latest_build`:
+        tawarkan update.
+      security: []
+      parameters:
+        - name: channel
+          in: query
+          description: Menentukan isi `update_url`
+          schema: { type: string, enum: [apk, play], default: apk }
+      responses:
+        '200':
+          description: Informasi versi
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/AppVersion' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /assignments:
+    get:
+      tags: [Penugasan dan stasiun]
+      operationId: listAssignments
+      summary: Daftar stasiun penugasan
+      description: Vendor lapangan hanya menerima stasiun organisasinya. Admin dan Direktur menerima semua.
+      parameters:
+        - name: search
+          in: query
+          description: Cocok sebagian pada kode, nama, atau nama kota
+          schema: { type: string, maxLength: 100 }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/StationStatusId' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Daftar stasiun
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data, meta]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/StationSummary' }
+                      meta:
+                        allOf:
+                          - $ref: '#/components/schemas/PageMeta'
+                          - type: object
+                            required: [status_counts]
+                            properties:
+                              status_counts:
+                                type: object
+                                description: Mengikuti `search`, tidak mengikuti `status`
+                                required: [OPERATIONAL, CONSTRUCTION, ON_HOLD]
+                                properties:
+                                  OPERATIONAL: { type: integer, example: 1 }
+                                  CONSTRUCTION: { type: integer, example: 0 }
+                                  ON_HOLD: { type: integer, example: 0 }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /stations/{id}:
+    get:
+      tags: [Penugasan dan stasiun]
+      operationId: showStation
+      summary: Detail stasiun dan daftar mesinnya
+      description: Panggil sebelum membuka form monitoring. `machines` dipakai untuk `machine_conditions`.
+      parameters:
+        - $ref: '#/components/parameters/StationId'
+      responses:
+        '200':
+          description: Detail stasiun
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/StationDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/StationNotAssigned' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /schedules:
+    get:
+      tags: [Jadwal]
+      operationId: listSchedules
+      summary: Jadwal monitoring
+      description: |
+        Tanpa pagination. Tanpa `from` dan `to`: hari ini sampai 6 hari ke depan (WIB). Hanya satu diisi:
+        rentang 7 hari. Maksimum 31 hari.
+      parameters:
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Jadwal, urut tanggal lalu nama area
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Schedule' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /checklist-slots:
+    get:
+      tags: [Laporan monitoring]
+      operationId: listChecklistSlots
+      summary: Daftar slot foto wajib
+      description: Tanpa token. Ambil dari sini, jangan ditanam di kode.
+      security: []
+      responses:
+        '200':
+          description: Daftar slot foto
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ChecklistSlot' }
+
+  /stations/{id}/inspections:
+    post:
+      tags: [Laporan monitoring]
+      operationId: submitInspection
+      summary: Kirim laporan monitoring beserta 7 foto
+      description: |
+        Hanya untuk stasiun yang ditugaskan. Ketujuh foto wajib. Semua mesin aktif stasiun wajib dinilai:
+        tambah indeks (`machine_conditions[4][...]` dan seterusnya) bila mesinnya lebih dari empat.
+
+        Kompres foto di perangkat: sisi terpanjang 1920 px, JPEG kualitas sekitar 80. Batas server 10 MB
+        per foto. Selalu kirim `lat_`, `lng_`, dan `taken_at_` tiap foto.
+      parameters:
+        - $ref: '#/components/parameters/StationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              allOf:
+                - type: object
+                  required:
+                    - stage
+                    - photo_LAHAN_DEPAN
+                    - photo_LAHAN_SAMPING
+                    - photo_LAHAN_AKSES
+                    - photo_MESIN_DEPAN
+                    - photo_MESIN_BELAKANG
+                    - photo_PANEL_DEPAN
+                    - photo_PANEL_BELAKANG
+                  properties:
+                    client_ref:
+                      type: string
+                      format: uuid
+                      description: UUID buatan aplikasi, dibuat sekali saat form dibuka dan dipakai ulang di setiap percobaan kirim
+                    schedule_id:
+                      type: string
+                      description: Id jadwal yang dibuka petugas. Tidak cocok berarti diabaikan tanpa error
+                - $ref: '#/components/schemas/InspectionForm'
+      responses:
+        '201':
+          description: 'Laporan baru diterima, `code: inspection_submitted`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InspectionSummaryResponse' }
+        '200':
+          description: '`client_ref` sudah pernah diterima, `code: inspection_already_submitted`. Perlakukan sebagai berhasil'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InspectionSummaryResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/StationNotAssigned' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { description: Unggahan terlalu besar. Bisa tanpa bentuk standar }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /inspections:
+    get:
+      tags: [Laporan monitoring]
+      operationId: listInspections
+      summary: Riwayat laporan
+      description: Terbaru dulu. Vendor lapangan menerima laporan organisasinya. Admin dan Direktur menerima semua.
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/ApprovalStatusId' }
+        - name: stage
+          in: query
+          schema: { $ref: '#/components/schemas/Stage' }
+        - name: station_id
+          in: query
+          schema: { type: string }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Daftar laporan
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data, meta]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/InspectionSummary' }
+                      meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+
+  /inspections/{id}:
+    get:
+      tags: [Laporan monitoring]
+      operationId: showInspection
+      summary: Detail laporan
+      description: Laporan organisasi lain dijawab 403 `forbidden`.
+      parameters:
+        - $ref: '#/components/parameters/InspectionId'
+      responses:
+        '200':
+          description: Detail laporan beserta foto
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/InspectionDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /inspections/{id}/resubmit:
+    post:
+      tags: [Laporan monitoring]
+      operationId: resubmitInspection
+      summary: Kirim revisi laporan
+      description: |
+        Semua field opsional. Field yang tidak dikirim memakai nilai lama, kecuali `latitude` dan
+        `longitude`: kirim lagi. Kirim hanya foto yang diganti. `machine_conditions` yang dikirim harus
+        lengkap untuk semua mesin aktif saat ini.
+
+        Laporan yang sudah disetujui dijawab 422 `report_already_approved`.
+      parameters:
+        - $ref: '#/components/parameters/InspectionId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/InspectionForm' }
+      responses:
+        '200':
+          description: 'Berhasil, `code: inspection_resubmitted`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InspectionSummaryResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { description: Unggahan terlalu besar. Bisa tanpa bentuk standar }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /contracts:
+    get:
+      tags: [Kontrak V-Green]
+      operationId: listContracts
+      summary: Daftar kontrak
+      description: Hanya baca. Urut `end_date` naik. Nilai filter yang tidak dikenal diabaikan.
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/ContractStatus' }
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/OwnershipType' }
+        - name: search
+          in: query
+          description: Nomor atau judul kontrak
+          schema: { type: string }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Daftar kontrak
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data, meta]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ContractSummary' }
+                      meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+
+  /contracts/{id}:
+    get:
+      tags: [Kontrak V-Green]
+      operationId: showContract
+      summary: Detail kontrak dan titiknya
+      description: Vendor lapangan hanya menerima titik yang ditugaskan kepadanya, jadi `stations` bisa lebih sedikit dari `recap.total`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Detail kontrak
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/ContractDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /devices:
+    post:
+      tags: [Notifikasi]
+      operationId: registerDevice
+      summary: Daftarkan token FCM
+      description: |
+        Panggil setiap login dan setiap FCM memberi token baru. Simpan `id` dari respons untuk
+        menghapusnya. Pengiriman push belum aktif; sementara ini baca `GET /notifications`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, platform]
+              properties:
+                token: { type: string, maxLength: 255, example: token-fcm-contoh }
+                platform: { type: string, enum: [android, ios], example: android }
+                device_name: { type: string, maxLength: 100, example: Samsung A15 }
+      responses:
+        '200':
+          description: 'Berhasil, `code: device_registered`'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/DeviceToken' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /devices/{id}:
+    delete:
+      tags: [Notifikasi]
+      operationId: removeDevice
+      summary: Hapus token FCM
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Id dari `POST /devices`, bukan token FCM
+          schema: { type: string }
+      responses:
+        '200':
+          description: 'Berhasil, `code: device_removed`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmptyResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /notifications:
+    get:
+      tags: [Notifikasi]
+      operationId: listNotifications
+      summary: Daftar notifikasi
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Daftar notifikasi, terbaru dulu
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data, meta]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Notification' }
+                      meta:
+                        allOf:
+                          - $ref: '#/components/schemas/PageMeta'
+                          - type: object
+                            required: [unread_count]
+                            properties:
+                              unread_count: { type: integer, example: 3 }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+
+  /notifications/read-all:
+    post:
+      tags: [Notifikasi]
+      operationId: readAllNotifications
+      summary: Tandai semua notifikasi dibaca
+      responses:
+        '200':
+          description: 'Berhasil, `code: notifications_read_all`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmptyResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+
+  /notifications/{id}/read:
+    post:
+      tags: [Notifikasi]
+      operationId: readNotification
+      summary: Tandai satu notifikasi dibaca
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: 'Berhasil, `code: notification_read`'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /provinces:
+    get:
+      tags: [Data master]
+      operationId: listProvinces
+      summary: Daftar provinsi
+      responses:
+        '200':
+          description: Semua provinsi, tanpa pagination
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Province' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+
+  /cities:
+    get:
+      tags: [Data master]
+      operationId: listCities
+      summary: Daftar kota
+      parameters:
+        - name: province_id
+          in: query
+          description: Tanpa nilai ini, semua kota dikirim
+          schema: { type: string }
+      responses:
+        '200':
+          description: Daftar kota, tanpa pagination
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/City' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Isi dengan `data.token` dari login, tanpa kata `Bearer`
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PerPage:
+      name: per_page
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    StationId:
+      name: id
+      in: path
+      required: true
+      description: Id stasiun, mis. dari `GET /assignments`
+      schema: { type: string }
+    InspectionId:
+      name: id
+      in: path
+      required: true
+      description: Id laporan, mis. dari `GET /inspections`
+      schema: { type: string }
+
+  responses:
+    Unauthenticated:
+      description: '`unauthenticated`: token tidak ada, salah, atau kedaluwarsa. Coba refresh sekali'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { success: false, code: unauthenticated, message: Sesi login telah berakhir atau token tidak valid. Silakan login kembali., data: null }
+    AccountForbidden:
+      description: '`account_inactive` atau `role_not_allowed`: hapus token dan kembali ke layar login'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { success: false, code: account_inactive, message: Akun Anda telah dinonaktifkan. Hubungi Admin PT SSI., data: null }
+    StationNotAssigned:
+      description: '`station_not_assigned`: stasiun bukan penugasan pengguna. Bisa juga `account_inactive` atau `role_not_allowed`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { success: false, code: station_not_assigned, message: Anda tidak memiliki hak akses untuk melihat stasiun ini., data: null }
+    Forbidden:
+      description: '`forbidden`: laporan milik organisasi lain. Bisa juga `account_inactive` atau `role_not_allowed`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { success: false, code: forbidden, message: Anda tidak memiliki hak akses untuk melihat laporan ini., data: null }
+    NotFound:
+      description: '`not_found`: data tidak ada'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { success: false, code: not_found, message: Data titik stasiun atau laporan inspeksi tidak ditemukan., data: null }
+    ValidationError:
+      description: '`validation_error`: isian salah, lihat `errors`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            success: false
+            code: validation_error
+            message: Email wajib diisi.
+            data: null
+            errors: { email: [Email wajib diisi.] }
+    TooManyRequests:
+      description: '`too_many_requests`: tunggu sesuai header `Retry-After`'
+      headers:
+        Retry-After:
+          description: Detik sampai boleh mencoba lagi
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { success: false, code: too_many_requests, message: Terlalu banyak percobaan login. Coba lagi dalam 60 detik., data: null }
+
+  schemas:
+    # ---------- Amplop respons ----------
+    Success:
+      type: object
+      required: [success, code, message]
+      properties:
+        success: { type: boolean, example: true }
+        code: { type: string, example: ok }
+        message: { type: string, description: Hanya untuk ditampilkan }
+    Error:
+      type: object
+      required: [success, code, message, data]
+      properties:
+        success: { type: boolean, example: false }
+        code: { type: string }
+        message: { type: string }
+        data: { type: object, nullable: true, example: null }
+        errors:
+          type: object
+          description: Hanya pada `validation_error`. Key = nama field
+          additionalProperties:
+            type: array
+            items: { type: string }
+    EmptyResponse:
+      allOf:
+        - $ref: '#/components/schemas/Success'
+        - type: object
+          required: [data]
+          properties:
+            data: { type: object, nullable: true, example: null, description: Selalu `null` }
+    SessionResponse:
+      allOf:
+        - $ref: '#/components/schemas/Success'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/Session' }
+    InspectionSummaryResponse:
+      allOf:
+        - $ref: '#/components/schemas/Success'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/InspectionSummary' }
+    PageMeta:
+      type: object
+      required: [current_page, per_page, total, last_page]
+      properties:
+        current_page: { type: integer, example: 1 }
+        per_page: { type: integer, example: 20 }
+        total: { type: integer, example: 1 }
+        last_page: { type: integer, example: 1 }
+
+    # ---------- Nilai tetap ----------
+    StationStatusId: { type: string, enum: [OPERATIONAL, CONSTRUCTION, ON_HOLD] }
+    FacilityTypeId: { type: string, enum: [EVCS, BSS, COMBINED] }
+    OwnershipType: { type: string, enum: [SWASTA, PEMERINTAH] }
+    ContractStatus: { type: string, enum: [UPCOMING, ACTIVE, EXPIRING, EXPIRED] }
+    ApprovalStatusId: { type: string, enum: [PENDING_REVIEW, APPROVED, REVISION_REQUIRED] }
+    Stage: { type: string, enum: [INITIAL_SURVEY, CONSTRUCTION_PROGRESS, COMMISSIONING, ROUTINE_PERIODIC] }
+    Condition: { type: string, enum: [BAIK, CUKUP, RUSAK_RINGAN, RUSAK_BERAT] }
+
+    # ---------- Objek bersama ----------
+    ApprovalStatus:
+      type: object
+      required: [id, name]
+      properties:
+        id: { $ref: '#/components/schemas/ApprovalStatusId' }
+        name: { type: string, description: Label tampilan }
+    Gps:
+      type: object
+      required: [latitude, longitude, distance_meters]
+      properties:
+        latitude: { type: number, nullable: true, example: -6.2001 }
+        longitude: { type: number, nullable: true, example: 106.8166 }
+        distance_meters: { type: integer, nullable: true, example: 12, description: Jarak ke titik stasiun }
+
+    # ---------- Sesi ----------
+    Session:
+      type: object
+      required: [token, token_type, refresh_token, expires_in, refresh_expires_in, user]
+      properties:
+        token: { type: string, example: 12|abcdef }
+        token_type: { type: string, example: Bearer }
+        refresh_token: { type: string, description: 'Sekali pakai, hanya untuk `POST /auth/refresh`' }
+        expires_in: { type: integer, example: 3600, description: Umur token akses dalam detik }
+        refresh_expires_in: { type: integer, example: 2592000, description: Umur refresh token dalam detik }
+        user: { $ref: '#/components/schemas/User' }
+    User:
+      type: object
+      required: [id, name, email, role_id, role_name, organization, phone_number]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        role_id: { type: string, enum: [FIELD_VENDOR, ADMIN_SSI, DIRECTOR_SSI] }
+        role_name: { type: string, nullable: true, example: Vendor Lapangan }
+        organization: { type: string, nullable: true, example: PT Contoh }
+        phone_number: { type: string, nullable: true }
+    AppVersion:
+      type: object
+      required: [latest_version, latest_build, min_build, update_url, release_notes]
+      properties:
+        latest_version: { type: string, example: 1.0.0 }
+        latest_build: { type: integer, example: 1 }
+        min_build: { type: integer, example: 1 }
+        update_url: { type: string, nullable: true, example: null }
+        release_notes: { type: string, nullable: true, example: null }
+
+    # ---------- Stasiun ----------
+    StationRef:
+      type: object
+      required: [id, code, name, facility_type, status, coordinates, address, province_id, city_id, province, city]
+      properties:
+        id: { type: string }
+        code: { type: string, example: VG-BKS-00001 }
+        name: { type: string, example: Stasiun Bekasi 1 }
+        facility_type:
+          type: object
+          required: [id, name]
+          properties:
+            id: { $ref: '#/components/schemas/FacilityTypeId' }
+            name: { type: string }
+        status:
+          type: object
+          required: [id, name]
+          properties:
+            id: { $ref: '#/components/schemas/StationStatusId' }
+            name: { type: string, example: Go Live, description: 'Label tampilan, bisa berganti. Logika memakai `id`' }
+        coordinates:
+          type: object
+          required: [latitude, longitude]
+          properties:
+            latitude: { type: number, example: -6.2383 }
+            longitude: { type: number, example: 106.9756 }
+        address: { type: string }
+        province_id: { type: string, nullable: true }
+        city_id: { type: string, nullable: true }
+        province: { type: string, nullable: true, example: Jawa Barat }
+        city: { type: string, nullable: true, example: Bekasi }
+    StationSummary:
+      allOf:
+        - $ref: '#/components/schemas/StationRef'
+        - type: object
+          required: [power_capacity_kw, socket_types, slot_count, operational_hours, vendor_name, landlord_type, latest_inspection]
+          properties:
+            power_capacity_kw: { type: integer, nullable: true, example: 120 }
+            socket_types: { type: string, nullable: true, example: CCS2 }
+            slot_count: { type: integer, example: 4 }
+            operational_hours: { type: string, nullable: true, example: 24 jam }
+            vendor_name: { type: string, nullable: true, example: PT Contoh }
+            landlord_type:
+              type: object
+              required: [id, name]
+              properties:
+                id: { $ref: '#/components/schemas/OwnershipType' }
+                name: { type: string, example: Swasta }
+            latest_inspection:
+              type: object
+              nullable: true
+              required: [id, stage, approval_status, submitted_at, rejection_reason]
+              properties:
+                id: { type: string }
+                stage: { $ref: '#/components/schemas/Stage' }
+                approval_status: { $ref: '#/components/schemas/ApprovalStatus' }
+                submitted_at: { type: string, format: date-time, nullable: true }
+                rejection_reason: { type: string, nullable: true }
+    StationDetail:
+      allOf:
+        - $ref: '#/components/schemas/StationSummary'
+        - type: object
+          required: [status, postal_code, landlord_name, landlord_phone, machines]
+          properties:
+            status:
+              type: object
+              required: [id, name, color_code]
+              properties:
+                id: { $ref: '#/components/schemas/StationStatusId' }
+                name: { type: string, example: Go Live }
+                color_code: { type: string, nullable: true }
+            postal_code: { type: string, nullable: true }
+            landlord_name: { type: string, nullable: true, description: 'Data pribadi, jangan ditulis ke log' }
+            landlord_phone: { type: string, nullable: true, description: 'Data pribadi, jangan ditulis ke log' }
+            machines:
+              type: array
+              items: { $ref: '#/components/schemas/Machine' }
+    Machine:
+      type: object
+      required: [id, name, brand, model_series, serial_number, power_capacity_kw, socket_types, slot_or_gun_count, status]
+      properties:
+        id: { type: string }
+        name: { type: string, example: DC Fast Charger 01 }
+        brand: { type: string, nullable: true }
+        model_series: { type: string, nullable: true }
+        serial_number: { type: string, nullable: true }
+        power_capacity_kw: { type: integer, nullable: true, example: 120 }
+        socket_types: { type: string, nullable: true, example: CCS2 }
+        slot_or_gun_count: { type: integer, example: 2 }
+        status: { type: string, example: OPERATIONAL }
+
+    # ---------- Jadwal ----------
+    Schedule:
+      type: object
+      required: [id, date, notes, area, progress, stations]
+      properties:
+        id: { type: string }
+        date: { type: string, format: date, description: Tanggal WIB }
+        notes: { type: string, nullable: true }
+        area:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, nullable: true, description: '`null` bila area sudah dihapus' }
+            name: { type: string }
+        progress:
+          type: object
+          required: [total, reported]
+          properties:
+            total: { type: integer, example: 4 }
+            reported: { type: integer, example: 1 }
+        stations:
+          type: array
+          items: { $ref: '#/components/schemas/ScheduleStation' }
+    ScheduleStation:
+      allOf:
+        - $ref: '#/components/schemas/StationSummary'
+        - type: object
+          required: [scheduled_report]
+          properties:
+            scheduled_report:
+              type: object
+              nullable: true
+              description: '`null` berarti titik ini belum dimonitor di jadwal ini'
+              required: [id, approval_status, submitted_at, first_submitted_at, reviewed_at, rejection_reason]
+              properties:
+                id: { type: string }
+                approval_status: { $ref: '#/components/schemas/ApprovalStatus' }
+                submitted_at: { type: string, format: date-time, nullable: true }
+                first_submitted_at: { type: string, format: date-time, nullable: true }
+                reviewed_at: { type: string, format: date-time, nullable: true }
+                rejection_reason: { type: string, nullable: true }
+
+    # ---------- Laporan ----------
+    ChecklistSlot:
+      type: object
+      required: [id, category, label, description, is_required]
+      properties:
+        id: { type: string, example: LAHAN_DEPAN }
+        category: { type: string, example: LAHAN }
+        label: { type: string }
+        description: { type: string, nullable: true }
+        is_required: { type: boolean, example: true }
+    InspectionSummary:
+      type: object
+      required: [id, station_id, schedule_id, client_ref, station_code, station, stage, overall_condition, approval_status, photos_count, distance_meters, submitted_at, first_submitted_at, reviewed_at, rejection_reason, submitted_by, schedule]
+      properties:
+        id: { type: string }
+        station_id: { type: string }
+        schedule_id: { type: string, nullable: true, description: '`null` berarti dikirim di luar jadwal' }
+        client_ref: { type: string, nullable: true }
+        station_code: { type: string, example: VG-BKS-00001 }
+        station: { $ref: '#/components/schemas/StationRef' }
+        stage: { $ref: '#/components/schemas/Stage' }
+        overall_condition: { $ref: '#/components/schemas/Condition' }
+        approval_status: { $ref: '#/components/schemas/ApprovalStatus' }
+        photos_count: { type: integer, example: 7 }
+        distance_meters: { type: integer, nullable: true, example: 12 }
+        submitted_at: { type: string, format: date-time, nullable: true, description: Kiriman terakhir }
+        first_submitted_at: { type: string, format: date-time, nullable: true, description: Kiriman pertama }
+        reviewed_at: { type: string, format: date-time, nullable: true }
+        rejection_reason: { type: string, nullable: true, description: Catatan revisi dari admin }
+        submitted_by:
+          type: object
+          nullable: true
+          description: Pengirim asli, tetap walau revisi dikirim rekan
+          required: [id, name]
+          properties:
+            id: { type: string }
+            name: { type: string }
+        schedule:
+          type: object
+          nullable: true
+          description: 'Jadwal asal. `null` berarti di luar jadwal'
+          required: [id, date]
+          properties:
+            id: { type: string }
+            date: { type: string, format: date }
+    InspectionDetail:
+      type: object
+      required: [id, schedule_id, station, stage, overall_condition, physical_condition, electrical_condition, issues_found, machine_conditions, submission_gps, approval_status, submitted_at, first_submitted_at, reviewed_at, reviewed_by, submitted_by, schedule, notes, rejection_reason, photos]
+      properties:
+        id: { type: string }
+        schedule_id: { type: string, nullable: true }
+        station: { $ref: '#/components/schemas/StationRef' }
+        stage: { $ref: '#/components/schemas/Stage' }
+        overall_condition: { $ref: '#/components/schemas/Condition' }
+        physical_condition: { type: string, nullable: true }
+        electrical_condition: { type: string, nullable: true }
+        issues_found:
+          type: array
+          items: { type: string }
+        machine_conditions:
+          type: array
+          items:
+            type: object
+            required: [machine_id, condition, notes]
+            properties:
+              machine_id: { type: string, nullable: true }
+              condition: { type: string, nullable: true, description: Empat nilai yang sama dengan `overall_condition`, example: BAIK }
+              notes: { type: string, nullable: true }
+        submission_gps: { $ref: '#/components/schemas/Gps' }
+        approval_status: { $ref: '#/components/schemas/ApprovalStatus' }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        first_submitted_at: { type: string, format: date-time, nullable: true }
+        reviewed_at: { type: string, format: date-time, nullable: true }
+        reviewed_by: { type: string, nullable: true, description: Nama pemeriksa }
+        submitted_by:
+          type: object
+          nullable: true
+          description: Pengirim asli, tetap walau revisi dikirim rekan
+          required: [id, name]
+          properties:
+            id: { type: string }
+            name: { type: string }
+        schedule:
+          type: object
+          nullable: true
+          description: 'Jadwal asal. `null` berarti di luar jadwal'
+          required: [id, date]
+          properties:
+            id: { type: string }
+            date: { type: string, format: date }
+        notes: { type: string, nullable: true }
+        rejection_reason: { type: string, nullable: true }
+        photos:
+          type: array
+          items: { $ref: '#/components/schemas/InspectionPhoto' }
+    InspectionPhoto:
+      type: object
+      required: [id, slot_id, slot_label, photo_url, is_approved, reviewer_notes, gps_tag, taken_at]
+      properties:
+        id: { type: string }
+        slot_id: { type: string, example: LAHAN_DEPAN }
+        slot_label: { type: string }
+        photo_url: { type: string, description: 'Butuh header `Authorization: Bearer` saat dimuat' }
+        is_approved: { type: boolean, description: Tidak menandai foto yang harus diganti. Lihat `rejection_reason` laporan }
+        reviewer_notes: { type: string, nullable: true }
+        gps_tag: { $ref: '#/components/schemas/Gps' }
+        taken_at: { type: string, format: date-time, nullable: true }
+    InspectionForm:
+      type: object
+      description: Field yang sama untuk kirim laporan dan revisi
+      properties:
+        stage: { $ref: '#/components/schemas/Stage' }
+        overall_condition: { $ref: '#/components/schemas/Condition' }
+        physical_condition: { type: string, maxLength: 2000 }
+        electrical_condition: { type: string, maxLength: 2000 }
+        'issues_found[]':
+          type: array
+          default: []
+          items: { type: string, maxLength: 255 }
+        notes: { type: string, maxLength: 2000 }
+        latitude: { type: number, minimum: -12, maximum: 7, description: Posisi petugas saat mengirim }
+        longitude: { type: number, minimum: 94, maximum: 142 }
+        'machine_conditions[0][machine_id]': { type: string, description: '`machines[].id` dari `GET /stations/{id}`' }
+        'machine_conditions[0][condition]': { $ref: '#/components/schemas/Condition' }
+        'machine_conditions[0][notes]': { type: string, maxLength: 1000 }
+        'machine_conditions[1][machine_id]': { type: string }
+        'machine_conditions[1][condition]': { $ref: '#/components/schemas/Condition' }
+        'machine_conditions[1][notes]': { type: string, maxLength: 1000 }
+        'machine_conditions[2][machine_id]': { type: string }
+        'machine_conditions[2][condition]': { $ref: '#/components/schemas/Condition' }
+        'machine_conditions[2][notes]': { type: string, maxLength: 1000 }
+        'machine_conditions[3][machine_id]': { type: string }
+        'machine_conditions[3][condition]': { $ref: '#/components/schemas/Condition' }
+        'machine_conditions[3][notes]': { type: string, maxLength: 1000 }
+        photo_LAHAN_DEPAN: { type: string, format: binary, description: 'JPEG, PNG, atau WEBP, maks 10 MB' }
+        lat_LAHAN_DEPAN: { type: number, minimum: -12, maximum: 7 }
+        lng_LAHAN_DEPAN: { type: number, minimum: 94, maximum: 142 }
+        taken_at_LAHAN_DEPAN: { type: string, format: date-time, description: Waktu foto diambil dalam UTC }
+        photo_LAHAN_SAMPING: { type: string, format: binary }
+        lat_LAHAN_SAMPING: { type: number, minimum: -12, maximum: 7 }
+        lng_LAHAN_SAMPING: { type: number, minimum: 94, maximum: 142 }
+        taken_at_LAHAN_SAMPING: { type: string, format: date-time }
+        photo_LAHAN_AKSES: { type: string, format: binary }
+        lat_LAHAN_AKSES: { type: number, minimum: -12, maximum: 7 }
+        lng_LAHAN_AKSES: { type: number, minimum: 94, maximum: 142 }
+        taken_at_LAHAN_AKSES: { type: string, format: date-time }
+        photo_MESIN_DEPAN: { type: string, format: binary }
+        lat_MESIN_DEPAN: { type: number, minimum: -12, maximum: 7 }
+        lng_MESIN_DEPAN: { type: number, minimum: 94, maximum: 142 }
+        taken_at_MESIN_DEPAN: { type: string, format: date-time }
+        photo_MESIN_BELAKANG: { type: string, format: binary }
+        lat_MESIN_BELAKANG: { type: number, minimum: -12, maximum: 7 }
+        lng_MESIN_BELAKANG: { type: number, minimum: 94, maximum: 142 }
+        taken_at_MESIN_BELAKANG: { type: string, format: date-time }
+        photo_PANEL_DEPAN: { type: string, format: binary }
+        lat_PANEL_DEPAN: { type: number, minimum: -12, maximum: 7 }
+        lng_PANEL_DEPAN: { type: number, minimum: 94, maximum: 142 }
+        taken_at_PANEL_DEPAN: { type: string, format: date-time }
+        photo_PANEL_BELAKANG: { type: string, format: binary }
+        lat_PANEL_BELAKANG: { type: number, minimum: -12, maximum: 7 }
+        lng_PANEL_BELAKANG: { type: number, minimum: 94, maximum: 142 }
+        taken_at_PANEL_BELAKANG: { type: string, format: date-time }
+
+    # ---------- Kontrak ----------
+    ContractSummary:
+      type: object
+      required: [id, contract_number, title, contract_type, signed_date, start_date, end_date, status, recap, agreed]
+      properties:
+        id: { type: string }
+        contract_number: { type: string }
+        title: { type: string }
+        contract_type: { $ref: '#/components/schemas/OwnershipType' }
+        signed_date: { type: string, format: date, nullable: true }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        status: { $ref: '#/components/schemas/ContractStatus' }
+        recap:
+          type: object
+          description: Titik yang sudah ada di sistem. `COMBINED` ikut dihitung di `evcs` dan `bss`
+          required: [total, evcs, bss, combined, operational]
+          properties:
+            total: { type: integer }
+            evcs: { type: integer }
+            bss: { type: integer }
+            combined: { type: integer }
+            operational: { type: integer }
+        agreed:
+          type: object
+          description: Jumlah titik yang disepakati di kontrak
+          required: [evcs, bss]
+          properties:
+            evcs: { type: integer }
+            bss: { type: integer }
+    ContractDetail:
+      allOf:
+        - $ref: '#/components/schemas/ContractSummary'
+        - type: object
+          required: [stations]
+          properties:
+            stations:
+              type: array
+              items: { $ref: '#/components/schemas/StationSummary' }
+
+    # ---------- Notifikasi ----------
+    DeviceToken:
+      type: object
+      required: [id, token, platform, device_name, last_used_at]
+      properties:
+        id: { type: string }
+        token: { type: string }
+        platform: { type: string, enum: [android, ios] }
+        device_name: { type: string, nullable: true }
+        last_used_at: { type: string, format: date-time, nullable: true }
+    Notification:
+      type: object
+      required: [id, type, title, body, data, read_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, example: station_assigned, description: 'Saat ini: `station_assigned`, `schedule_assigned`, `inspection_approved`, `inspection_revision_required`' }
+        title: { type: string, nullable: true }
+        body: { type: string, nullable: true }
+        data:
+          type: object
+          description: Isi tergantung `type`
+          additionalProperties: true
+        read_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    # ---------- Data master ----------
+    Province:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string, example: Jawa Barat }
+    City:
+      type: object
+      required: [id, province_id, name, code]
+      properties:
+        id: { type: string }
+        province_id: { type: string }
+        name: { type: string, example: Bekasi }
+        code: { type: string, example: BKS }

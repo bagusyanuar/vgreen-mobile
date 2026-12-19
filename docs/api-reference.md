@@ -1,7 +1,8 @@
 # V-Green SSI Mobile API Reference (`/api/v1`)
 
 > **Sumber Resmi**: https://dev.youseemobileled.com/api-docs/331053920967363510639212  
-> **Disinkronkan pada**: 2026-12-13
+> **OpenAPI Spec**: https://dev.youseemobileled.com/api-docs/331053920967363510639212/openapi ([`openapi.yaml`](./openapi.yaml))  
+> **Disinkronkan pada**: 2026-12-19 (update BE terakhir: `2026-12-17`)
 
 ---
 
@@ -9,8 +10,10 @@
 
 | Layar / Modul | Method | Endpoint |
 | --- | --- | --- |
+| [Ikhtisar dan aturan umum](#umum) | `GET` | `/api/v1/app/version` |
 | [Login dan sesi](#login) | `POST` | `/api/v1/auth/login` |
 | [Login dan sesi](#login) | `POST` | `/api/v1/auth/refresh` |
+| [Login dan sesi](#login) | `POST` | `/api/v1/auth/password` |
 | [Login dan sesi](#login) | `POST` | `/api/v1/auth/logout` |
 | [Login dan sesi](#login) | `GET` | `/api/v1/auth/me` |
 | [Daftar penugasan](#penugasan) | `GET` | `/api/v1/assignments` |
@@ -38,7 +41,7 @@
 # Ikhtisar dan aturan umum
 
 **Layar**: Berlaku untuk semua layar  
-**Terakhir diperbarui**: `2026-12-11`  
+**Terakhir diperbarui**: `2026-12-17`  
 **URL Docs**: https://dev.youseemobileled.com/api-docs/331053920967363510639212/umum
 
 Panduan ini membagi API `v1` **per layar aplikasi**. Buka layar yang sedang Anda bangun, di sana
@@ -57,7 +60,9 @@ berbeda, pakai halaman ini sebagai kamus endpoint.
 | --- | --- |
 | Base URL | `{HOST}/api/v1` |
 | Host pengembangan | `http://127.0.0.1:8000` (server lokal); dari emulator Android `http://10.0.2.2:8000` |
-| Host staging dan produksi | belum tersedia, menunggu VPS |
+| Host dev (server) | `https://dev.youseemobileled.com`, wajib `https` |
+| Host produksi | belum tersedia |
+| Coba langsung dari browser | menu **Uji API (YAML)** (`/openapi`) |
 | Autentikasi | `Authorization: Bearer <token>` |
 | Header wajib | `Accept: application/json` di setiap request |
 | Akun uji | minta ke tim backend |
@@ -159,6 +164,20 @@ Gps = { latitude: number|null, longitude: number|null, distance_meters: number|n
 Objek yang khas untuk satu layar (stasiun, laporan, jadwal, kontrak, notifikasi) ditulis di halaman
 layar itu.
 
+## Cek versi aplikasi
+
+`GET /app/version`, **tanpa** token. Query param opsional: `?channel=apk|play` (default `apk`) yang menentukan isi `update_url`.
+
+```json
+{ "success": true, "code": "ok", "message": "…",
+  "data": { "latest_version": "1.0.0", "latest_build": 1, "min_build": 1,
+            "update_url": null, "release_notes": null } }
+```
+
+- Build terpasang `< min_build`: wajib update.
+- Build terpasang `< latest_build`: tawarkan update.
+- Error `422 validation_error` bila nilai `channel` tidak valid.
+
 ---
 
 <a id="login"></a>
@@ -166,13 +185,14 @@ layar itu.
 # Login dan sesi
 
 **Layar**: Layar login, keluar, dan profil  
-**Terakhir diperbarui**: `2026-12-11`  
+**Terakhir diperbarui**: `2026-12-17`  
 **URL Docs**: https://dev.youseemobileled.com/api-docs/331053920967363510639212/login
 
 **Endpoint pada layar ini:**
 
 - `POST /api/v1/auth/login`
 - `POST /api/v1/auth/refresh`
+- `POST /api/v1/auth/password`
 - `POST /api/v1/auth/logout`
 - `GET /api/v1/auth/me`
 
@@ -267,6 +287,29 @@ mencabut sesi terlama.
 
 - Sesi seluruh perangkat dicabut bila akun dinonaktifkan, admin mereset kata sandi, atau
 pengguna mengganti kata sandinya.
+
+## Lupa kata sandi
+
+Tidak ada API. Tombol "Lupa kata sandi?" menampilkan pesan **"Hubungi admin PT SSI untuk mereset kata sandi."** Admin mereset dari web; reset itu mencabut semua sesi akun tersebut, jadi petugas login ulang dengan kata sandi sementara dari admin.
+
+## Ganti kata sandi sendiri
+
+`POST /auth/password`, dengan token. Maksimum **5 percobaan per menit**. Sesi perangkat ini tetap berlaku; sesi di perangkat lain dicabut.
+
+| Field | | |
+| --- | --- | --- |
+| `current_password` | wajib | kata sandi saat ini (salah → `422` key `current_password`) |
+| `password` | wajib | minimal 8 karakter, harus berbeda dari kata sandi saat ini |
+| `password_confirmation` | wajib | harus sama dengan `password` |
+
+Response sukses `200`: `data: null`, `code: password_changed`.
+
+| `code` | Kapan | Aplikasi |
+| --- | --- | --- |
+| `unauthenticated` (401) | token tidak valid / kedaluwarsa | refresh sekali; gagal → ke layar login |
+| `account_inactive` / `role_not_allowed` (403) | akun dinonaktifkan / role tidak diizinkan | hapus token, ke layar login |
+| `validation_error` (422) | `current_password` salah atau aturan validasi gagal | tandai field |
+| `too_many_requests` (429) | lebih dari 5 percobaan per menit | tunggu `Retry-After` detik |
 
 ## Keluar
 
@@ -1038,6 +1081,11 @@ Hanya error umum.
 ---
 
 # Changelog API
+
+## 2026-12-17
+
+- **[BARU]** (Ikhtisar dan aturan umum): Halaman **Uji API (YAML)** (`/openapi`): coba setiap endpoint langsung ke server dari browser, dan unduh kontrak OpenAPI untuk Postman atau generator kode (`docs/openapi.yaml`).
+- **[BARU]** (Ikhtisar dan aturan umum, Login dan sesi): `GET /app/version` dan `POST /auth/password` sudah aktif di server dev `https://dev.youseemobileled.com`.
 
 ## 2026-12-11
 
