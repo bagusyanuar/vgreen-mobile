@@ -13,13 +13,13 @@ prod:
 	flutter run --dart-define-from-file=.env.prod.json
 
 build-dev:
-	flutter build apk --release --dart-define-from-file=.env.dev.json
+	flutter build apk --release --no-tree-shake-icons --dart-define-from-file=.env.dev.json
 
 build-staging:
-	flutter build apk --release --dart-define-from-file=.env.staging.json
+	flutter build apk --release --no-tree-shake-icons --dart-define-from-file=.env.staging.json
 
 build-prod:
-	flutter build appbundle --release --dart-define-from-file=.env.prod.json
+	flutter build appbundle --release --no-tree-shake-icons --dart-define-from-file=.env.prod.json
 
 format:
 	dart format .
