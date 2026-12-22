@@ -54,3 +54,7 @@ graphify-out/
 # Environment configs (--dart-define-from-file)
 .env.*.json
 !.env.example.json
+
+# Firebase client configs
+google-services.json
+android/app/google-services.json
