@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +9,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vgreen_mobile/core/config/mock_flags.dart';
 import 'package:vgreen_mobile/core/network/dio_client.dart';
 import 'package:vgreen_mobile/core/network/secure_token_storage.dart';
+import 'package:vgreen_mobile/core/notifications/fcm_device_registration_service.dart';
+import 'package:vgreen_mobile/core/notifications/fcm_navigation_helper.dart';
+import 'package:vgreen_mobile/core/notifications/fcm_notification_payload.dart';
+import 'package:vgreen_mobile/core/notifications/fcm_service.dart';
 import 'package:vgreen_mobile/core/theme/app_theme.dart';
 import 'package:vgreen_mobile/core/theme/theme_mode_provider.dart';
 import 'package:vgreen_mobile/features/auth/data/datasources/auth_mock_datasource.dart';
@@ -13,13 +21,24 @@ import 'package:vgreen_mobile/features/auth/data/mappers/auth_session_mapper.dar
 import 'package:vgreen_mobile/features/auth/presentation/pages/login_page.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_detail_page.dart';
+import 'package:vgreen_mobile/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:vgreen_mobile/features/onboarding/data/onboarding_storage.dart';
 import 'package:vgreen_mobile/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:vgreen_mobile/features/splash/presentation/pages/splash_page.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+
+  try {
+    await Firebase.initializeApp();
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    debugPrint('[FCM] Firebase.initializeApp() succeeded');
+  } catch (error) {
+    debugPrint('[FCM] Firebase init skipped (not configured yet): $error');
+  }
+
   runApp(
     ProviderScope(
       overrides: [
@@ -60,6 +79,62 @@ class _VGreenAppState extends ConsumerState<VGreenApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
       GlobalKey<ScaffoldMessengerState>();
+  StreamSubscription<String>? _fcmTokenSub;
+  StreamSubscription<FcmNotificationPayload>? _fcmTapSub;
+  FcmNotificationPayload? _pendingNotificationTap;
+  bool _initialRouteResolved = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final fcmService = ref.read(fcmServiceProvider);
+    _fcmTokenSub = fcmService.onTokenRefresh.listen((token) {
+      if (!mounted) return;
+      if (ref.read(authProvider).value != null) {
+        unawaited(
+          ref.read(fcmDeviceRegistrationServiceProvider).registerToken(token),
+        );
+      }
+    });
+    _fcmTapSub = fcmService.onNotificationTap.listen(_handleNotificationTap);
+    unawaited(fcmService.initialize());
+  }
+
+  void _handleNotificationTap(FcmNotificationPayload payload) {
+    if (!mounted) return;
+    if (!_initialRouteResolved) {
+      _pendingNotificationTap = payload;
+      return;
+    }
+    _openNotificationsPage(payload);
+  }
+
+  void _openNotificationsPage(FcmNotificationPayload? payload) {
+    final stationTask = payload != null
+        ? buildStationTaskFromNotificationPayload(payload)
+        : null;
+    if (stationTask != null) {
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute<void>(
+          builder: (_) => MonitoringDetailPage(station: stationTask),
+        ),
+      );
+      return;
+    }
+
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => NotificationsPage(initialPayload: payload),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    unawaited(_fcmTokenSub?.cancel());
+    unawaited(_fcmTapSub?.cancel());
+    super.dispose();
+  }
 
   static const SystemUiOverlayStyle _lightOverlayStyle = SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
@@ -83,10 +158,19 @@ class _VGreenAppState extends ConsumerState<VGreenApp> {
     if (accessToken != null && accessToken.isNotEmpty) {
       final restored = await ref.read(authProvider.notifier).restoreSession();
       if (restored) {
+        _initialRouteResolved = true;
+        final pending = _pendingNotificationTap;
+        _pendingNotificationTap = null;
+        if (pending != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _openNotificationsPage(pending);
+          });
+        }
         return (_) => const DashboardPage();
       }
     }
 
+    _initialRouteResolved = true;
     final onboardingStorage = ref.read(onboardingStorageProvider);
     final hasSeenOnboarding = await onboardingStorage.hasSeenOnboarding();
     if (hasSeenOnboarding) {

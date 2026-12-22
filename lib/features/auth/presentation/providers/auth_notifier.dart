@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:vgreen_mobile/core/error/failures.dart';
 import 'package:vgreen_mobile/core/network/dio_client.dart';
+import 'package:vgreen_mobile/core/notifications/fcm_device_registration_service.dart';
 import 'package:vgreen_mobile/features/auth/domain/entities/auth_session.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
 
@@ -29,6 +32,9 @@ class AuthNotifier extends AsyncNotifier<AuthSession?> {
     return result.fold(
       onSuccess: (session) {
         state = AsyncData(session);
+        unawaited(
+          ref.read(fcmDeviceRegistrationServiceProvider).registerCurrentToken(),
+        );
         return true;
       },
       onFailure: (failure) {
@@ -50,6 +56,9 @@ class AuthNotifier extends AsyncNotifier<AuthSession?> {
     return result.fold(
       onSuccess: (session) {
         state = AsyncData(session);
+        unawaited(
+          ref.read(fcmDeviceRegistrationServiceProvider).registerCurrentToken(),
+        );
         return true;
       },
       onFailure: (failure) {
@@ -63,6 +72,8 @@ class AuthNotifier extends AsyncNotifier<AuthSession?> {
   }
 
   Future<void> logout() async {
+    await ref.read(fcmDeviceRegistrationServiceProvider).unregisterDevice();
+    if (!ref.mounted) return;
     final repository = ref.read(authRepositoryProvider);
     await repository.logout();
     if (!ref.mounted) return;

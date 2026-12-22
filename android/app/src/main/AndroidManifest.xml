@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Required for REST API (/api/v1) requests in release builds (debug manifest only covers dev) -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Required for Android 13+ (API 33+) push and local notification delivery -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Required to capture 7-angle monitoring photos directly from the device camera -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <!-- Required to tag GPS coordinates (lat/lng) on monitoring photos and reports -->
@@ -38,6 +40,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Default FCM notification channel for background notifications -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="vgreen_notifications" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
