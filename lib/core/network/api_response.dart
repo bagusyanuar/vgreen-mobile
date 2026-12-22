@@ -12,7 +12,7 @@ class PaginationMeta {
   });
 
   factory PaginationMeta.fromJson(Map<String, dynamic> json) {
-    final rawStatusCounts = json['status_counts'];
+    final rawStatusCounts = json['status_counts'] ?? json['counts'];
     Map<String, int>? parsedStatusCounts;
     if (rawStatusCounts is Map) {
       parsedStatusCounts = <String, int>{

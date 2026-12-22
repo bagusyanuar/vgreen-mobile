@@ -6,6 +6,7 @@ import 'package:vgreen_mobile/features/dashboard/data/datasources/dashboard_mock
 import 'package:vgreen_mobile/features/dashboard/data/datasources/dashboard_remote_datasource.dart';
 import 'package:vgreen_mobile/features/dashboard/data/models/schedule_model.dart';
 import 'package:vgreen_mobile/features/dashboard/data/repositories/dashboard_repository_impl.dart';
+import 'package:vgreen_mobile/features/dashboard/domain/entities/schedule_session.dart';
 import 'package:vgreen_mobile/features/dashboard/domain/entities/station_task.dart';
 
 class _ThrowingDashboardDataSource implements DashboardRemoteDataSource {
@@ -24,6 +25,18 @@ class _ThrowingDashboardDataSource implements DashboardRemoteDataSource {
       code: 'validation_error',
       message: 'Rentang tanggal tidak valid.',
     );
+  }
+
+  @override
+  Future<ScheduleSessionsResponseModel> fetchScheduleSessions({
+    ScheduleSessionStatus? status,
+    String? search,
+    DateTime? from,
+    DateTime? to,
+    int page = 1,
+    int perPage = 20,
+  }) {
+    throw UnimplementedError();
   }
 }
 

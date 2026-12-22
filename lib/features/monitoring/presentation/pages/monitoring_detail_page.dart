@@ -497,6 +497,8 @@ class _MonitoringDetailPageState extends ConsumerState<MonitoringDetailPage> {
         }
         ref.invalidate(dashboardSchedulesProvider);
         ref.invalidate(monitoringSchedulesProvider);
+        ref.invalidate(scheduleSessionsProvider);
+        ref.invalidate(scheduleSessionsFeedProvider);
         if (_shouldBootstrap) {
           ref.invalidate(monitoringFormBootstrapProvider(_bootstrapKey));
         }
@@ -515,6 +517,8 @@ class _MonitoringDetailPageState extends ConsumerState<MonitoringDetailPage> {
             failure.code == 'report_already_approved') {
           ref.invalidate(dashboardSchedulesProvider);
           ref.invalidate(monitoringSchedulesProvider);
+          ref.invalidate(scheduleSessionsProvider);
+          ref.invalidate(scheduleSessionsFeedProvider);
           if (_shouldBootstrap) {
             ref.invalidate(monitoringFormBootstrapProvider(_bootstrapKey));
           }

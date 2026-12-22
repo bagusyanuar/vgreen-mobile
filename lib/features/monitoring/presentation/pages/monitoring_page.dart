@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:vgreen_mobile/core/theme/bento_tokens.dart';
+import 'package:vgreen_mobile/features/dashboard/domain/entities/schedule_session.dart';
 import 'package:vgreen_mobile/features/dashboard/domain/entities/station_task.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_loading_skeleton.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/station_task_card.dart';
@@ -77,10 +80,13 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
   ];
 
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  Timer? _searchDebounce;
   String _searchQuery = '';
   StationSurveyStatus? _selectedStatus;
   late DateTime _selectedMonth;
   DateTimeRange? _selectedDateRange;
+  ScheduleSessionsQuery? _activeSessionQuery;
 
   @override
   void initState() {
@@ -88,12 +94,30 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
     final seed = widget.initialMonth ?? DateTime.now();
     _selectedMonth = DateTime(seed.year, seed.month);
     _selectedStatus = widget.initialStatus;
+    _scrollController.addListener(_onScroll);
   }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    final query = _activeSessionQuery;
+    if (widget.stations != null ||
+        query == null ||
+        !_scrollController.hasClients) {
+      return;
+    }
+    if (_scrollController.position.extentAfter < 300) {
+      unawaited(
+        ref.read(scheduleSessionsFeedProvider(query).notifier).loadMore(),
+      );
+    }
   }
 
   void _changeMonth(int delta) {
@@ -355,13 +379,46 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
     return shortDate;
   }
 
+  ScheduleSessionStatus? _mapToSessionStatus(StationSurveyStatus? status) {
+    return switch (status) {
+      null => null,
+      StationSurveyStatus.needsSurvey => ScheduleSessionStatus.waiting,
+      StationSurveyStatus.pendingReview => ScheduleSessionStatus.pendingReview,
+      StationSurveyStatus.needsRevision =>
+        ScheduleSessionStatus.revisionRequired,
+      StationSurveyStatus.approved => ScheduleSessionStatus.approved,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final activeRange = _activeRange;
-    final AsyncValue<List<StationTask>> schedulesState = widget.stations != null
-        ? AsyncData<List<StationTask>>(widget.stations!)
-        : ref.watch(monitoringSchedulesProvider(activeRange));
+    final sessionQuery = ScheduleSessionsQuery(
+      status: _mapToSessionStatus(_selectedStatus),
+      search: _searchQuery.trim(),
+      from: activeRange.from,
+      to: activeRange.to,
+      perPage: 20,
+    );
+    _activeSessionQuery = sessionQuery;
+    final AsyncValue<ScheduleSessionPage?> sessionsState =
+        widget.stations != null
+        ? const AsyncData<ScheduleSessionPage?>(null)
+        : ref
+              .watch(scheduleSessionsFeedProvider(sessionQuery))
+              .whenData(
+                (feed) => ScheduleSessionPage(
+                  items: feed.items,
+                  counts: feed.counts,
+                  page: feed.currentPage,
+                  totalPages: feed.totalPages,
+                  total: feed.total,
+                ),
+              );
+    final feedState = widget.stations != null
+        ? null
+        : ref.watch(scheduleSessionsFeedProvider(sessionQuery)).asData?.value;
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -377,8 +434,9 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
             Expanded(
               child: _buildBody(
                 context,
-                schedulesState: schedulesState,
-                activeRange: activeRange,
+                sessionsState: sessionsState,
+                feedState: feedState,
+                sessionQuery: sessionQuery,
               ),
             ),
           ],
@@ -389,44 +447,53 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
 
   Widget _buildBody(
     BuildContext context, {
-    required AsyncValue<List<StationTask>> schedulesState,
-    required ScheduleDateRange activeRange,
+    required AsyncValue<ScheduleSessionPage?> sessionsState,
+    required ScheduleSessionsFeedState? feedState,
+    required ScheduleSessionsQuery sessionQuery,
   }) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    final sourceStations = schedulesState.asData?.value;
-    final hasData = sourceStations != null;
-    final periodAndSearchFiltered = hasData
-        ? _filterByPeriodAndSearch(sourceStations)
+    final previewStations = widget.stations;
+    final sessionPage = sessionsState.asData?.value;
+    final hasData = previewStations != null || sessionPage != null;
+
+    final previewPeriodAndSearch = previewStations != null
+        ? _filterByPeriodAndSearch(previewStations)
         : const <StationTask>[];
-    final filteredTasks = hasData
-        ? _filterByStatus(periodAndSearchFiltered)
-        : const <StationTask>[];
+    final filteredTasks = previewStations != null
+        ? _filterByStatus(previewPeriodAndSearch)
+        : (sessionPage?.items
+                  .map((item) => item.task)
+                  .toList(growable: false) ??
+              const <StationTask>[]);
     final groupedTasks = hasData
         ? _groupByDate(filteredTasks)
         : const <({DateTime date, List<StationTask> tasks})>[];
 
-    final needsSurveyCount = hasData
-        ? periodAndSearchFiltered
+    final allCount = previewStations != null
+        ? previewPeriodAndSearch.length
+        : sessionPage?.counts.all;
+    final needsSurveyCount = previewStations != null
+        ? previewPeriodAndSearch
               .where((s) => s.status == StationSurveyStatus.needsSurvey)
               .length
-        : null;
-    final pendingCount = hasData
-        ? periodAndSearchFiltered
+        : sessionPage?.counts.waiting;
+    final pendingCount = previewStations != null
+        ? previewPeriodAndSearch
               .where((s) => s.status == StationSurveyStatus.pendingReview)
               .length
-        : null;
-    final revisionCount = hasData
-        ? periodAndSearchFiltered
+        : sessionPage?.counts.pendingReview;
+    final revisionCount = previewStations != null
+        ? previewPeriodAndSearch
               .where((s) => s.status == StationSurveyStatus.needsRevision)
               .length
-        : null;
-    final approvedCount = hasData
-        ? periodAndSearchFiltered
+        : sessionPage?.counts.revisionRequired;
+    final approvedCount = previewStations != null
+        ? previewPeriodAndSearch
               .where((s) => s.status == StationSurveyStatus.approved)
               .length
-        : null;
+        : sessionPage?.counts.approved;
 
     final monthLabel =
         '${_monthNames[_selectedMonth.month - 1]} ${_selectedMonth.year}';
@@ -437,8 +504,8 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
 
     Future<void> onRefresh() async {
       if (widget.stations == null) {
-        ref.invalidate(monitoringSchedulesProvider(activeRange));
-        await ref.read(monitoringSchedulesProvider(activeRange).future);
+        ref.invalidate(scheduleSessionsFeedProvider(sessionQuery));
+        await ref.read(scheduleSessionsFeedProvider(sessionQuery).future);
       }
     }
 
@@ -464,17 +531,30 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
                   borderRadius: 12,
                   textInputAction: TextInputAction.search,
                   prefixIcon: const Icon(LucideIcons.search),
-                  suffixIcon: _searchQuery.isNotEmpty
+                  suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
                           tooltip: 'Hapus pencarian',
                           onPressed: () {
+                            _searchDebounce?.cancel();
                             _searchController.clear();
                             setState(() => _searchQuery = '');
                           },
                           icon: const Icon(LucideIcons.x, size: 18),
                         )
                       : null,
-                  onChanged: (value) => setState(() => _searchQuery = value),
+                  onChanged: (value) {
+                    _searchDebounce?.cancel();
+                    if (widget.stations != null) {
+                      setState(() => _searchQuery = value);
+                      return;
+                    }
+                    _searchDebounce = Timer(
+                      const Duration(milliseconds: 350),
+                      () {
+                        if (mounted) setState(() => _searchQuery = value);
+                      },
+                    );
+                  },
                 ),
               ),
               const SizedBox(width: 10),
@@ -497,7 +577,7 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
             children: [
               GChip(
                 label: 'Semua',
-                count: hasData ? periodAndSearchFiltered.length : null,
+                count: allCount,
                 variant: GChipVariant.solid,
                 tone: GChipTone.primary,
                 backgroundColor: colorScheme.surfaceContainerLow,
@@ -522,7 +602,7 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
               ),
               const SizedBox(width: 8),
               GChip(
-                label: 'Menunggu',
+                label: 'Belum direview',
                 count: pendingCount,
                 showDot: true,
                 variant: GChipVariant.solid,
@@ -639,7 +719,7 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
           ),
         ),
         Expanded(
-          child: schedulesState.when(
+          child: sessionsState.when(
             skipLoadingOnRefresh: false,
             loading: () => const _MonitoringListSkeleton(),
             error: (_, _) => RefreshIndicator(
@@ -655,7 +735,7 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
                 children: [
                   DashboardErrorView(
                     onRetry: () => ref.invalidate(
-                      monitoringSchedulesProvider(activeRange),
+                      scheduleSessionsFeedProvider(sessionQuery),
                     ),
                   ),
                 ],
@@ -682,6 +762,7 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
                       ],
                     )
                   : ListView.builder(
+                      controller: _scrollController,
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(
                         BentoTokens.screenPadding,
@@ -689,8 +770,50 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
                         BentoTokens.screenPadding,
                         32,
                       ),
-                      itemCount: groupedTasks.length,
+                      itemCount:
+                          groupedTasks.length +
+                          ((feedState?.isLoadingMore == true ||
+                                  feedState?.loadMoreError != null)
+                              ? 1
+                              : 0),
                       itemBuilder: (context, index) {
+                        if (index >= groupedTasks.length) {
+                          if (feedState?.loadMoreError != null) {
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Center(
+                                child: TextButton.icon(
+                                  onPressed: () => unawaited(
+                                    ref
+                                        .read(
+                                          scheduleSessionsFeedProvider(
+                                            sessionQuery,
+                                          ).notifier,
+                                        )
+                                        .loadMore(),
+                                  ),
+                                  icon: const Icon(
+                                    LucideIcons.refreshCw,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Muat halaman berikutnya'),
+                                ),
+                              ),
+                            );
+                          }
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Center(
+                              child: SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
                         final group = groupedTasks[index];
                         return Padding(
                           padding: EdgeInsets.only(
@@ -733,6 +856,11 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
                                 (task) => Padding(
                                   padding: const EdgeInsets.only(bottom: 10),
                                   child: StationTaskCard(
+                                    key: ValueKey(
+                                      task.scheduleId != null
+                                          ? '${task.scheduleId}:${task.id}'
+                                          : task.id,
+                                    ),
                                     station: task,
                                     expandRevisionNote: true,
                                     onTap: () => _openStationPreview(task),

@@ -891,6 +891,43 @@ Simpan hasilnya untuk **7 hari ke depan**. Tidak ada endpoint sinkronisasi khusu
 
 `validation_error` (422) untuk rentang tanggal tidak valid, selain error umum.
 
+## Sesi jadwal per status
+
+`GET /schedule-sessions`, dengan token. Dipakai untuk empat tab di layar Jadwal: **Menunggu**,
+**Belum direview**, **Revisi**, **Disetujui**. Satu baris = satu titik di satu jadwal. Dipaginasi.
+`GET /schedules` di atas tetap untuk kalender dan mode offline.
+
+| Query | Aturan |
+| --- | --- |
+| `status` | `WAITING`, `PENDING_REVIEW`, `REVISION_REQUIRED`, `APPROVED`. Kosong = semua. Nilai lain → 422 `validation_error` |
+| `search` | kode, nama, atau kota titik |
+| `page`, `per_page` | seperti Daftar penugasan (default 20, maksimum 100) |
+
+```ts
+ScheduleSession = {
+  key: string,                         // "<schedule_id>:<station_id>", unik, cocok untuk key list
+  schedule_id: string,
+  schedule_date: "YYYY-MM-DD",         // WIB
+  vendor_organization: string,
+  area_name: string,
+  station: StationSummary,
+  days_overdue: number | null,         // hanya tab Menunggu; 0 = jadwal hari ini
+  report: {                            // null hanya di tab Menunggu
+    id, approval_status: ApprovalRef,
+    submitted_at, first_submitted_at,
+    reviewed_at: string|null,
+    rejection_reason: string|null
+  } | null
+}
+
+meta = { current_page, per_page, total, last_page,
+         counts: { all, waiting, pending_review, revision_required, approved } }
+```
+
+- `meta.counts` dihitung dari semua baris milik akun, **tidak** terpengaruh `status` dan `search`.
+- Tab **Revisi** (`REVISION_REQUIRED`) tidak dibatasi tanggal; tab **Menunggu** (`WAITING`) dibatasi 30 hari ke belakang.
+- Urutan: tab Menunggu `days_overdue` menurun, lalu kode titik. Tab lain dan tanpa `status`: `schedule_date` menurun, lalu kode titik.
+
 ---
 
 <a id="kontrak"></a>

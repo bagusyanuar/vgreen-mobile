@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:vgreen_mobile/core/error/failures.dart';
 import 'package:vgreen_mobile/core/error/result.dart';
+import 'package:vgreen_mobile/features/dashboard/domain/entities/schedule_session.dart';
 import 'package:vgreen_mobile/features/dashboard/domain/entities/station_task.dart';
 import 'package:vgreen_mobile/features/dashboard/domain/repositories/dashboard_repository.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/providers/dashboard_providers.dart';
@@ -31,6 +32,58 @@ class _FakeDashboardRepository implements DashboardRepository {
   }) {
     requestedRanges.add(ScheduleDateRange(from: from, to: to));
     return onFetchSchedules(from, to);
+  }
+
+  @override
+  Future<Result<ScheduleSessionPage>> fetchScheduleSessions({
+    ScheduleSessionStatus? status,
+    String? search,
+    DateTime? from,
+    DateTime? to,
+    int page = 1,
+    int perPage = 20,
+  }) async {
+    final now = DateTime.now();
+    final effectiveFrom = from ?? DateTime(now.year, now.month, now.day);
+    final effectiveTo = to ?? effectiveFrom;
+    requestedRanges.add(
+      ScheduleDateRange(from: effectiveFrom, to: effectiveTo),
+    );
+    final result = await onFetchSchedules(effectiveFrom, effectiveTo);
+    return switch (result) {
+      Success<List<StationTask>>(:final value) => Success(
+        ScheduleSessionPage(
+          items: value
+              .map(
+                (task) => ScheduleSessionItem(
+                  key: '${task.scheduleId ?? ''}:${task.id}',
+                  scheduleId: task.scheduleId ?? '',
+                  scheduleDate: task.scheduledDate,
+                  vendorOrganization: 'VGreen',
+                  areaName: 'Area',
+                  task: task,
+                ),
+              )
+              .toList(growable: false),
+          counts: ScheduleSessionCounts(
+            all: value.length,
+            waiting: value
+                .where((t) => t.status == StationSurveyStatus.needsSurvey)
+                .length,
+            pendingReview: value
+                .where((t) => t.status == StationSurveyStatus.pendingReview)
+                .length,
+            revisionRequired: value
+                .where((t) => t.status == StationSurveyStatus.needsRevision)
+                .length,
+            approved: value
+                .where((t) => t.status == StationSurveyStatus.approved)
+                .length,
+          ),
+        ),
+      ),
+      Err<List<StationTask>>(:final failure) => Err(failure),
+    };
   }
 }
 

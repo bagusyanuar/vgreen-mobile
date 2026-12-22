@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:vgreen_mobile/core/notifications/fcm_notification_payload.dart';
+import 'package:vgreen_mobile/core/notifications/fcm_service.dart';
 import 'package:vgreen_mobile/core/theme/bento_tokens.dart';
 import 'package:vgreen_mobile/features/auth/domain/entities/auth_session.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
@@ -13,6 +17,8 @@ import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_top_navbar.dart';
 import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_detail_page.dart';
 import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_page.dart';
+import 'package:vgreen_mobile/features/monitoring/presentation/providers/monitoring_providers.dart';
+import 'package:vgreen_mobile/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:vgreen_mobile/features/profile/presentation/pages/profile_page.dart';
 import 'package:vgreen_mobile/features/stations/domain/entities/station.dart';
 import 'package:vgreen_mobile/features/stations/domain/entities/station_assignments.dart';
@@ -30,6 +36,38 @@ class DashboardPage extends ConsumerStatefulWidget {
 
 class _DashboardPageState extends ConsumerState<DashboardPage> {
   int _currentIndex = 0;
+  StreamSubscription<FcmNotificationPayload>? _fcmForegroundSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _fcmForegroundSub = ref
+        .read(fcmServiceProvider)
+        .onForegroundMessage
+        .listen(_handleForegroundNotification);
+  }
+
+  void _handleForegroundNotification(FcmNotificationPayload payload) {
+    if (!mounted) return;
+    if (payload.type == 'schedule_assigned' ||
+        payload.type.startsWith('inspection_')) {
+      ref.invalidate(dashboardSchedulesProvider);
+      ref.invalidate(scheduleSessionsProvider);
+      ref.invalidate(scheduleSessionsFeedProvider);
+    }
+    if (payload.type == 'station_assigned') {
+      ref.invalidate(stationStatusSummaryProvider);
+      ref.invalidate(dashboardSchedulesProvider);
+      ref.invalidate(scheduleSessionsProvider);
+      ref.invalidate(scheduleSessionsFeedProvider);
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_fcmForegroundSub?.cancel());
+    super.dispose();
+  }
 
   void _openStationsPage({StationStatus? initialStatus}) {
     Navigator.of(context).push(
@@ -79,9 +117,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 DashboardTopNavbar(
                   user: user,
                   onNotificationTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Belum ada notifikasi baru.'),
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const NotificationsPage(),
                       ),
                     );
                   },
