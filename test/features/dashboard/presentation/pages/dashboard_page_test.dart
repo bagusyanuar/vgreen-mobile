@@ -10,6 +10,8 @@ import 'package:vgreen_mobile/features/dashboard/presentation/pages/dashboard_pa
 import 'package:vgreen_mobile/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_loading_skeleton.dart';
 import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_page.dart';
+import 'package:vgreen_mobile/features/notifications/data/datasources/notifications_mock_datasource.dart';
+import 'package:vgreen_mobile/features/notifications/presentation/providers/notifications_providers.dart';
 import 'package:vgreen_mobile/features/profile/presentation/pages/profile_page.dart';
 import 'package:vgreen_mobile/features/stations/data/datasources/stations_mock_datasource.dart';
 import 'package:vgreen_mobile/features/stations/domain/entities/station_assignments.dart';
@@ -25,6 +27,9 @@ void main() {
         ),
         stationsRemoteDataSourceProvider.overrideWithValue(
           const StationsMockDataSourceImpl(),
+        ),
+        notificationsRemoteDataSourceProvider.overrideWithValue(
+          const NotificationsMockDataSourceImpl(),
         ),
         dashboardRemoteDataSourceProvider.overrideWith(
           (ref) => DashboardMockDataSourceImpl(
@@ -71,8 +76,8 @@ void main() {
       expect(find.text('PENUGASAN AKTIF'), findsNothing);
       expect(find.text('Mulai Survey'), findsNothing);
       expect(find.text('Total Stasiun'), findsOneWidget);
-      expect(find.text('Live'), findsOneWidget);
-      expect(find.text('In Progress'), findsOneWidget);
+      expect(find.text('Go Live'), findsOneWidget);
+      expect(find.text('On Progress'), findsOneWidget);
       expect(find.text('On Hold'), findsOneWidget);
       expect(find.text('Jadwal Monitoring'), findsOneWidget);
       expect(find.text('3 Titik'), findsOneWidget);
@@ -85,7 +90,7 @@ void main() {
       expect(find.byIcon(LucideIcons.car), findsAtLeastNWidgets(1));
       expect(find.byIcon(LucideIcons.user), findsOneWidget);
       expect(find.byTooltip('Dashboard'), findsOneWidget);
-      expect(find.byTooltip('Peta'), findsOneWidget);
+      expect(find.byTooltip('Peta'), findsNothing);
       expect(find.byTooltip('Monitoring'), findsOneWidget);
       expect(find.byTooltip('Stasiun'), findsOneWidget);
       expect(find.byTooltip('Profile'), findsOneWidget);
@@ -112,10 +117,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(StationsPage), findsNothing);
       expect(find.byTooltip('Dashboard'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Peta'));
-      await tester.pumpAndSettle();
-      expect(find.text('Halaman Peta'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Monitoring'));
       await tester.pumpAndSettle();

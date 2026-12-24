@@ -19,6 +19,7 @@ import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_
 import 'package:vgreen_mobile/features/monitoring/presentation/pages/monitoring_page.dart';
 import 'package:vgreen_mobile/features/monitoring/presentation/providers/monitoring_providers.dart';
 import 'package:vgreen_mobile/features/notifications/presentation/pages/notifications_page.dart';
+import 'package:vgreen_mobile/features/notifications/presentation/providers/notifications_providers.dart';
 import 'package:vgreen_mobile/features/profile/presentation/pages/profile_page.dart';
 import 'package:vgreen_mobile/features/stations/domain/entities/station.dart';
 import 'package:vgreen_mobile/features/stations/domain/entities/station_assignments.dart';
@@ -106,6 +107,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       _ => null,
     };
 
+    final unreadNotifications =
+        ref.watch(unreadNotificationCountProvider).asData?.value ?? 0;
+
     return Scaffold(
       backgroundColor: colorScheme.surface,
       body: Stack(
@@ -116,6 +120,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               children: [
                 DashboardTopNavbar(
                   user: user,
+                  hasUnreadNotifications: unreadNotifications > 0,
                   onNotificationTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -156,7 +161,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                         ),
                         onStationTap: _openStationSurveyPreview,
                       ),
-                      const _TabPlaceholder(title: 'Halaman Peta'),
                       const SizedBox.shrink(),
                       const SizedBox.shrink(),
                       const SizedBox.shrink(),
@@ -173,15 +177,15 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             child: DashboardFloatingNavbar(
               currentIndex: _currentIndex,
               onTap: (index) {
-                if (index == 2) {
+                if (index == 1) {
                   _openMonitoringPage();
                   return;
                 }
-                if (index == 3) {
+                if (index == 2) {
                   _openStationsPage();
                   return;
                 }
-                if (index == 4) {
+                if (index == 3) {
                   _openProfilePage();
                   return;
                 }
@@ -324,31 +328,6 @@ class _DashboardHomeTab extends StatelessWidget {
           onSeeAllTap: onOpenMonitoring,
         ),
       ],
-    );
-  }
-}
-
-class _TabPlaceholder extends StatelessWidget {
-  const _TabPlaceholder({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 88),
-      child: Center(
-        child: Text(
-          title,
-          style: textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: colorScheme.onSurface,
-          ),
-        ),
-      ),
     );
   }
 }

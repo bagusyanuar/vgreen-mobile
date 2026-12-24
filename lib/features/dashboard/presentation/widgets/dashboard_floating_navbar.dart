@@ -9,7 +9,7 @@ class DashboardNavItem {
   final IconData icon;
 }
 
-/// Floating pill-shaped bottom navigation dock with 5 equal-width icon-only
+/// Floating pill-shaped bottom navigation dock with equal-width icon-only
 /// tabs, semantic tooltips, soft layered shadow, and solid primary active tab
 /// pills.
 class DashboardFloatingNavbar extends StatelessWidget {
@@ -22,7 +22,6 @@ class DashboardFloatingNavbar extends StatelessWidget {
 
   static const List<DashboardNavItem> defaultItems = [
     DashboardNavItem(label: 'Dashboard', icon: LucideIcons.home),
-    DashboardNavItem(label: 'Peta', icon: LucideIcons.mapPin),
     DashboardNavItem(label: 'Monitoring', icon: LucideIcons.activity),
     DashboardNavItem(label: 'Stasiun', icon: LucideIcons.evCharger),
     DashboardNavItem(label: 'Profile', icon: LucideIcons.user),
