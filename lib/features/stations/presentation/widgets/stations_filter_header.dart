@@ -112,7 +112,7 @@ class StationsFilterHeader extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 GChip(
-                  label: 'Live',
+                  label: 'Go Live',
                   count: liveCount,
                   showDot: true,
                   variant: GChipVariant.solid,
@@ -127,7 +127,7 @@ class StationsFilterHeader extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 GChip(
-                  label: 'In Progress',
+                  label: 'On Progress',
                   count: inProgressCount,
                   showDot: true,
                   variant: GChipVariant.solid,
@@ -142,7 +142,7 @@ class StationsFilterHeader extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 GChip(
-                  label: 'Survei',
+                  label: 'On Hold',
                   count: surveyCount,
                   showDot: true,
                   variant: GChipVariant.solid,

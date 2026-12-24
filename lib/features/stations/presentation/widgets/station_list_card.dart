@@ -32,9 +32,9 @@ class StationListCard extends StatelessWidget {
 
   (String label, GBadgeTone tone) _statusMeta(StationStatus status) {
     return switch (status) {
-      StationStatus.live => ('Live', GBadgeTone.success),
-      StationStatus.inProgress => ('In Progress', GBadgeTone.warning),
-      StationStatus.survey => ('Survei', GBadgeTone.primary),
+      StationStatus.live => ('Go Live', GBadgeTone.success),
+      StationStatus.inProgress => ('On Progress', GBadgeTone.warning),
+      StationStatus.survey => ('On Hold', GBadgeTone.primary),
     };
   }
 
@@ -131,7 +131,9 @@ class StationListCard extends StatelessWidget {
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
-                  '${station.address} · ${station.distanceLabel}',
+                  station.distanceKm > 0
+                      ? '${station.address} · ${station.distanceLabel}'
+                      : station.address,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.bodySmall?.copyWith(

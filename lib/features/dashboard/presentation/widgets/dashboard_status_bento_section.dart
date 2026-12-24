@@ -49,7 +49,7 @@ class DashboardStatusBentoSection extends StatelessWidget {
           children: [
             Expanded(
               child: _StatusCountTile(
-                label: 'Live',
+                label: 'Go Live',
                 count: summary.liveStationsCount,
                 dotColor: _liveColor,
                 onTap: onLiveTap,
@@ -58,7 +58,7 @@ class DashboardStatusBentoSection extends StatelessWidget {
             const SizedBox(width: BentoTokens.gridGap),
             Expanded(
               child: _StatusCountTile(
-                label: 'In Progress',
+                label: 'On Progress',
                 count: summary.inProgressStationsCount,
                 dotColor: _inProgressColor,
                 onTap: onInProgressTap,
