@@ -289,22 +289,6 @@ class _MonitoringDetailPageState extends ConsumerState<MonitoringDetailPage> {
                   onTap: () =>
                       Navigator.of(sheetContext).pop(PhotoCaptureSource.camera),
                 ),
-                ListTile(
-                  leading: Icon(
-                    LucideIcons.image,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  title: const Text('Pilih dari Galeri'),
-                  subtitle: const Text(
-                    'Pilih foto yang tersimpan di perangkat',
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  onTap: () =>
-                      Navigator.of(sheetContext)
-                          .pop(PhotoCaptureSource.gallery),
-                ),
               ],
             ),
           ),
