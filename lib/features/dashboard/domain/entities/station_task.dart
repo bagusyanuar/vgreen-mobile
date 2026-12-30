@@ -16,6 +16,10 @@ class StationTask {
     required this.status,
     required this.hasPhotoDocumentation,
     required this.scheduledDate,
+    this.startDate,
+    this.endDate,
+    this.daysOverdue,
+    this.areaName,
     this.reviewNote,
     this.scheduleId,
     this.reportId,
@@ -32,6 +36,10 @@ class StationTask {
   final StationSurveyStatus status;
   final bool hasPhotoDocumentation;
   final DateTime scheduledDate;
+  final DateTime? startDate;
+  final DateTime? endDate;
+  final int? daysOverdue;
+  final String? areaName;
   final String? reviewNote;
   final String? scheduleId;
   final String? reportId;

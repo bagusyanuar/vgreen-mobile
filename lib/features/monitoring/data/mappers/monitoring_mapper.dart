@@ -34,7 +34,8 @@ extension StationDetailModelMapper on StationDetailModel {
         _nullIfBlank(statusName) ??
         switch (rawStatusId) {
           'OPERATIONAL' => 'Go Live',
-          'CONSTRUCTION' => 'On Progress',
+          'ONSITE' => 'On Site',
+          'CONSTRUCTION' => 'On Site',
           'ON_HOLD' => 'On Hold',
           _ => '-',
         };

@@ -21,6 +21,73 @@ class StationTaskCard extends StatelessWidget {
 
   static const Color _carFleetColor = Color(0xFF145DFB);
   static const Color _motorFleetColor = Color(0xFF059669);
+  static const List<String> _shortMonths = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+
+  String _formatShortDate(DateTime date) =>
+      '${date.day} ${_shortMonths[date.month - 1]}';
+
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  String _buildPeriodLabel() {
+    final start = station.startDate;
+    final end = station.endDate ?? station.scheduledDate;
+    if (start != null && !_isSameDay(start, end)) {
+      return 'Periode ${_formatShortDate(start)} – ${_formatShortDate(end)}';
+    }
+    return 'Tenggat ${_formatShortDate(end)}';
+  }
+
+  ({String label, Color color, Color backgroundColor})? _buildUrgencyMeta(
+    ColorScheme colorScheme,
+    bool isDark,
+  ) {
+    if (station.status != StationSurveyStatus.needsSurvey) return null;
+    final overdue = station.daysOverdue;
+    if (overdue != null && overdue > 0) {
+      return (
+        label: 'Terlambat $overdue hari',
+        color: colorScheme.error,
+        backgroundColor: colorScheme.error.withValues(
+          alpha: isDark ? 0.22 : 0.10,
+        ),
+      );
+    }
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final end = station.endDate ?? station.scheduledDate;
+    final endOnly = DateTime(end.year, end.month, end.day);
+    final remaining = endOnly.difference(today).inDays;
+
+    if (overdue == 0 || remaining >= 0) {
+      final label = remaining > 0
+          ? 'Sisa $remaining hari'
+          : (remaining == 0 ? 'Tenggat hari ini' : 'Berjalan');
+      return (
+        label: label,
+        color: remaining == 0 ? const Color(0xFFD97706) : colorScheme.primary,
+        backgroundColor:
+            (remaining == 0 ? const Color(0xFFD97706) : colorScheme.primary)
+                .withValues(alpha: isDark ? 0.20 : 0.10),
+      );
+    }
+
+    return null;
+  }
 
   String _vehicleLabel(StationVehicleType type) {
     return switch (type) {
@@ -68,6 +135,8 @@ class StationTaskCard extends StatelessWidget {
     final hasRevisionNote =
         station.reviewNote != null && station.reviewNote!.isNotEmpty;
     final isApproved = station.status == StationSurveyStatus.approved;
+    final urgencyMeta = _buildUrgencyMeta(colorScheme, isDark);
+    final periodLabel = _buildPeriodLabel();
     final supportsCar =
         station.vehicleType == StationVehicleType.car ||
         station.vehicleType == StationVehicleType.hybrid;
@@ -187,6 +256,49 @@ class StationTaskCard extends StatelessWidget {
                               ),
                             ),
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(
+                            LucideIcons.calendarClock,
+                            size: 13,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              periodLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.labelSmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          if (urgencyMeta != null) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: urgencyMeta.backgroundColor,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                urgencyMeta.label,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: urgencyMeta.color,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 10.5,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                       const SizedBox(height: 12),

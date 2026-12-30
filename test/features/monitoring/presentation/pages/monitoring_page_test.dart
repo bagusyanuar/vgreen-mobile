@@ -14,11 +14,22 @@ import 'package:vgreen_mobile/features/monitoring/presentation/providers/monitor
 import 'package:vgreen_mobile/shared/widgets/g_chip.dart';
 
 class _FakeDashboardRepository implements DashboardRepository {
-  _FakeDashboardRepository(this.onFetchSchedules);
+  _FakeDashboardRepository(this.onFetchSessions);
 
-  final Future<Result<List<StationTask>>> Function(DateTime from, DateTime to)
-  onFetchSchedules;
-  final List<ScheduleDateRange> requestedRanges = [];
+  final Future<Result<List<StationTask>>> Function(
+    ScheduleSessionStatus? status,
+    String? search,
+  )
+  onFetchSessions;
+  final List<
+    ({
+      ScheduleSessionStatus? status,
+      String? search,
+      DateTime? from,
+      DateTime? to,
+    })
+  >
+  recordedQueries = [];
 
   @override
   Future<DashboardOverview> fetchOverview() {
@@ -29,9 +40,8 @@ class _FakeDashboardRepository implements DashboardRepository {
   Future<Result<List<StationTask>>> fetchSchedules({
     required DateTime from,
     required DateTime to,
-  }) {
-    requestedRanges.add(ScheduleDateRange(from: from, to: to));
-    return onFetchSchedules(from, to);
+  }) async {
+    return const Success([]);
   }
 
   @override
@@ -43,13 +53,8 @@ class _FakeDashboardRepository implements DashboardRepository {
     int page = 1,
     int perPage = 20,
   }) async {
-    final now = DateTime.now();
-    final effectiveFrom = from ?? DateTime(now.year, now.month, now.day);
-    final effectiveTo = to ?? effectiveFrom;
-    requestedRanges.add(
-      ScheduleDateRange(from: effectiveFrom, to: effectiveTo),
-    );
-    final result = await onFetchSchedules(effectiveFrom, effectiveTo);
+    recordedQueries.add((status: status, search: search, from: from, to: to));
+    final result = await onFetchSessions(status, search);
     return switch (result) {
       Success<List<StationTask>>(:final value) => Success(
         ScheduleSessionPage(
@@ -59,8 +64,11 @@ class _FakeDashboardRepository implements DashboardRepository {
                   key: '${task.scheduleId ?? ''}:${task.id}',
                   scheduleId: task.scheduleId ?? '',
                   scheduleDate: task.scheduledDate,
+                  startDate: task.startDate,
+                  endDate: task.endDate,
                   vendorOrganization: 'VGreen',
-                  areaName: 'Area',
+                  areaName: task.areaName ?? 'Area',
+                  daysOverdue: task.daysOverdue,
                   task: task,
                 ),
               )
@@ -80,6 +88,7 @@ class _FakeDashboardRepository implements DashboardRepository {
                 .where((t) => t.status == StationSurveyStatus.approved)
                 .length,
           ),
+          total: value.length,
         ),
       ),
       Err<List<StationTask>>(:final failure) => Err(failure),
@@ -99,6 +108,8 @@ void main() {
       status: StationSurveyStatus.needsRevision,
       hasPhotoDocumentation: true,
       scheduledDate: DateTime(2026, 12, 9),
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 9),
       reviewNote: 'Foto tampak depan buram, mohon ambil ulang',
     ),
     StationTask(
@@ -111,6 +122,9 @@ void main() {
       status: StationSurveyStatus.needsSurvey,
       hasPhotoDocumentation: false,
       scheduledDate: DateTime(2026, 12, 9),
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 9),
+      daysOverdue: 3,
     ),
     StationTask(
       id: 'm-3',
@@ -122,6 +136,8 @@ void main() {
       status: StationSurveyStatus.pendingReview,
       hasPhotoDocumentation: true,
       scheduledDate: DateTime(2026, 12, 11),
+      startDate: DateTime(2026, 12, 5),
+      endDate: DateTime(2026, 12, 11),
     ),
     StationTask(
       id: 'm-4',
@@ -133,86 +149,66 @@ void main() {
       status: StationSurveyStatus.approved,
       hasPhotoDocumentation: true,
       scheduledDate: DateTime(2027, 1, 5),
+      startDate: DateTime(2027, 1, 1),
+      endDate: DateTime(2027, 1, 5),
     ),
   ];
 
   Widget buildSubject() {
     return ProviderScope(
-      child: MaterialApp(
-        home: MonitoringPage(
-          stations: testStations,
-          initialMonth: DateTime(2026, 12),
-        ),
-      ),
+      child: MaterialApp(home: MonitoringPage(stations: testStations)),
     );
   }
 
   testWidgets(
-    'MonitoringPage renders full-screen without bottom navbar and groups tasks by date',
+    'MonitoringPage renders full-screen queue without bottom navbar or date filters',
     (WidgetTester tester) async {
       await tester.pumpWidget(buildSubject());
 
       expect(find.byType(DashboardFloatingNavbar), findsNothing);
-      expect(find.text('Jadwal Monitoring'), findsOneWidget);
-      expect(find.text('Desember 2026'), findsOneWidget);
-      expect(find.text('3 Titik'), findsOneWidget);
+      expect(find.text('Target Monitoring'), findsOneWidget);
+      expect(find.text('4 Titik'), findsOneWidget);
       expect(find.text('SPKLU Kemang Raya'), findsOneWidget);
       expect(find.text('VGreen Hub Senopati'), findsOneWidget);
       expect(find.text('SPKLU SCBD Lot 14'), findsOneWidget);
-      expect(find.text('Swap Station Tebet'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Swap Station Tebet'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Swap Station Tebet'), findsOneWidget);
+      expect(find.text('Terlambat 3 hari'), findsOneWidget);
+      expect(find.byTooltip('Filter rentang tanggal'), findsNothing);
     },
   );
 
-  testWidgets('MonitoringPage filters by status, search, and switches months', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(buildSubject());
-
-    await tester.tap(find.widgetWithText(GChip, 'Revisi'));
-    await tester.pumpAndSettle();
-    expect(find.text('SPKLU Kemang Raya'), findsOneWidget);
-    expect(find.text('VGreen Hub Senopati'), findsNothing);
-
-    await tester.tap(find.widgetWithText(GChip, 'Revisi'));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.byType(TextField), 'Tidak Ada');
-    await tester.pumpAndSettle();
-    expect(find.text('Tidak ada jadwal monitoring'), findsOneWidget);
-    expect(find.text('Reset Filter'), findsOneWidget);
-
-    await tester.tap(find.text('Reset Filter'));
-    await tester.pumpAndSettle();
-    expect(find.text('SPKLU Kemang Raya'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('Bulan berikutnya'));
-    await tester.pumpAndSettle();
-    expect(find.text('Januari 2027'), findsOneWidget);
-    expect(find.text('1 Titik'), findsNWidgets(2));
-    expect(find.text('Swap Station Tebet'), findsOneWidget);
-  });
-
   testWidgets(
-    'MonitoringPage opens date range filter sheet and applies preset range',
+    'MonitoringPage filters by status and search without date bounds',
     (WidgetTester tester) async {
       await tester.pumpWidget(buildSubject());
 
-      await tester.tap(find.byTooltip('Filter rentang tanggal'));
+      await tester.tap(find.widgetWithText(GChip, 'Revisi'));
+      await tester.pumpAndSettle();
+      expect(find.text('SPKLU Kemang Raya'), findsOneWidget);
+      expect(find.text('VGreen Hub Senopati'), findsNothing);
+
+      await tester.tap(find.widgetWithText(GChip, 'Revisi'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Filter Rentang Tanggal'), findsOneWidget);
-      expect(find.text('Hari Ini'), findsOneWidget);
-      expect(find.text('7 Hari ke Depan'), findsOneWidget);
-
-      await tester.tap(find.text('Hari Ini'));
+      await tester.enterText(find.byType(TextField), 'Tidak Ada');
       await tester.pumpAndSettle();
+      expect(find.text('Tidak ada target monitoring'), findsOneWidget);
+      expect(find.text('Reset Filter'), findsOneWidget);
 
-      expect(find.bySemanticsLabel('Hapus filter tanggal'), findsOneWidget);
-
-      await tester.tap(find.bySemanticsLabel('Hapus filter tanggal'));
+      await tester.tap(find.text('Reset Filter'));
       await tester.pumpAndSettle();
-
-      expect(find.text('Desember 2026'), findsOneWidget);
+      expect(find.text('SPKLU Kemang Raya'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Swap Station Tebet'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Swap Station Tebet'), findsOneWidget);
     },
   );
 
@@ -256,113 +252,86 @@ void main() {
   });
 
   testWidgets(
-    'MonitoringPage fetches schedules for each month and preset range',
+    'MonitoringPage queries schedule-sessions without from/to date filters',
     (WidgetTester tester) async {
-      final repo = _FakeDashboardRepository((from, to) async {
-        final items = testStations
+      final repo = _FakeDashboardRepository((status, search) async {
+        final filtered = testStations
             .where((task) {
-              final d = DateTime(
-                task.scheduledDate.year,
-                task.scheduledDate.month,
-                task.scheduledDate.day,
-              );
-              return !d.isBefore(from) && !d.isAfter(to);
+              if (status == null) return true;
+              return switch (status) {
+                ScheduleSessionStatus.waiting =>
+                  task.status == StationSurveyStatus.needsSurvey,
+                ScheduleSessionStatus.pendingReview =>
+                  task.status == StationSurveyStatus.pendingReview,
+                ScheduleSessionStatus.revisionRequired =>
+                  task.status == StationSurveyStatus.needsRevision,
+                ScheduleSessionStatus.approved =>
+                  task.status == StationSurveyStatus.approved,
+              };
             })
             .toList(growable: false);
-        return Success<List<StationTask>>(items);
+        return Success<List<StationTask>>(filtered);
       });
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [dashboardRepositoryProvider.overrideWithValue(repo)],
-          child: MaterialApp(
-            home: MonitoringPage(initialMonth: DateTime(2026, 12)),
-          ),
+          child: const MaterialApp(home: MonitoringPage()),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(
-        repo.requestedRanges,
-        equals([
-          ScheduleDateRange(
-            from: DateTime(2026, 12, 1),
-            to: DateTime(2026, 12, 31),
-          ),
-        ]),
-      );
+      expect(repo.recordedQueries, isNotEmpty);
+      expect(repo.recordedQueries.first.from, isNull);
+      expect(repo.recordedQueries.first.to, isNull);
       expect(find.text('SPKLU Kemang Raya'), findsOneWidget);
-      expect(find.text('Swap Station Tebet'), findsNothing);
-
-      await tester.tap(find.byTooltip('Bulan berikutnya'));
-      await tester.pumpAndSettle();
-
-      expect(
-        repo.requestedRanges.last,
-        equals(
-          ScheduleDateRange(
-            from: DateTime(2027, 1, 1),
-            to: DateTime(2027, 1, 31),
-          ),
-        ),
+      await tester.scrollUntilVisible(
+        find.text('Swap Station Tebet'),
+        200,
+        scrollable: find.byType(Scrollable).last,
       );
       expect(find.text('Swap Station Tebet'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(GChip, 'Belum dimonitor'));
+      await tester.pumpAndSettle();
+
+      expect(repo.recordedQueries.last.status, ScheduleSessionStatus.waiting);
+      expect(repo.recordedQueries.last.from, isNull);
+      expect(repo.recordedQueries.last.to, isNull);
+      expect(find.text('VGreen Hub Senopati'), findsOneWidget);
       expect(find.text('SPKLU Kemang Raya'), findsNothing);
-
-      await tester.tap(find.byTooltip('Filter rentang tanggal'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('7 Hari ke Depan'));
-      await tester.pumpAndSettle();
-
-      final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
-      expect(
-        repo.requestedRanges.last,
-        equals(
-          ScheduleDateRange(
-            from: today,
-            to: today.add(const Duration(days: 6)),
-          ),
-        ),
-      );
     },
   );
 
-  testWidgets(
-    'MonitoringPage keeps filter header on error and retries active range',
-    (WidgetTester tester) async {
-      var attempt = 0;
-      final repo = _FakeDashboardRepository((from, to) async {
-        attempt++;
-        if (attempt == 1) {
-          return const Err<List<StationTask>>(
-            NetworkFailure(message: 'Gagal memuat jadwal'),
-          );
-        }
-        return Success<List<StationTask>>(
-          testStations.where((t) => t.scheduledDate.month == 12).toList(),
+  testWidgets('MonitoringPage shows retry button on error and reloads', (
+    WidgetTester tester,
+  ) async {
+    var attempt = 0;
+    final repo = _FakeDashboardRepository((status, search) async {
+      attempt++;
+      if (attempt == 1) {
+        return const Err<List<StationTask>>(
+          NetworkFailure(message: 'Gagal memuat target'),
         );
-      });
+      }
+      return Success<List<StationTask>>(testStations);
+    });
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [dashboardRepositoryProvider.overrideWithValue(repo)],
-          child: MaterialApp(
-            home: MonitoringPage(initialMonth: DateTime(2026, 12)),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [dashboardRepositoryProvider.overrideWithValue(repo)],
+        child: const MaterialApp(home: MonitoringPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('Desember 2026'), findsOneWidget);
-      expect(find.byTooltip('Filter rentang tanggal'), findsOneWidget);
-      expect(find.text('Coba Lagi'), findsOneWidget);
+    expect(find.text('Target Monitoring'), findsOneWidget);
+    expect(find.text('Coba Lagi'), findsOneWidget);
 
-      await tester.tap(find.text('Coba Lagi'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('Coba Lagi'));
+    await tester.pumpAndSettle();
 
-      expect(attempt, 2);
-      expect(find.text('SPKLU Kemang Raya'), findsOneWidget);
-    },
-  );
+    expect(attempt, 2);
+    expect(find.text('SPKLU Kemang Raya'), findsOneWidget);
+  });
 }

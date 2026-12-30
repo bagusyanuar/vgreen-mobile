@@ -67,7 +67,7 @@ void main() {
 
       expect(find.text('Semua'), findsOneWidget);
       expect(find.text('Go Live'), findsAtLeastNWidgets(1));
-      expect(find.text('On Progress'), findsAtLeastNWidgets(1));
+      expect(find.text('On Site'), findsAtLeastNWidgets(1));
       expect(find.text('On Hold'), findsAtLeastNWidgets(1));
 
       final listScrollable = find.descendant(

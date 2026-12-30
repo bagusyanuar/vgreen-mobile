@@ -127,11 +127,11 @@ class StationsFilterHeader extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 GChip(
-                  label: 'On Progress',
+                  label: 'On Site',
                   count: inProgressCount,
                   showDot: true,
                   variant: GChipVariant.solid,
-                  tone: GChipTone.warning,
+                  tone: GChipTone.primary,
                   backgroundColor: colorScheme.surfaceContainerLow,
                   selected: selectedStatus == StationStatus.inProgress,
                   onSelected: (_) => onStatusSelected(
@@ -146,7 +146,7 @@ class StationsFilterHeader extends StatelessWidget {
                   count: surveyCount,
                   showDot: true,
                   variant: GChipVariant.solid,
-                  tone: GChipTone.primary,
+                  tone: GChipTone.warning,
                   backgroundColor: colorScheme.surfaceContainerLow,
                   selected: selectedStatus == StationStatus.survey,
                   onSelected: (_) => onStatusSelected(

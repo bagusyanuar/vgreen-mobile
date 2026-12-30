@@ -36,6 +36,8 @@ class ScheduleSessionItem {
     required this.key,
     required this.scheduleId,
     required this.scheduleDate,
+    this.startDate,
+    this.endDate,
     required this.vendorOrganization,
     required this.areaName,
     required this.task,
@@ -45,6 +47,8 @@ class ScheduleSessionItem {
   final String key;
   final String scheduleId;
   final DateTime scheduleDate;
+  final DateTime? startDate;
+  final DateTime? endDate;
   final String vendorOrganization;
   final String areaName;
   final int? daysOverdue;

@@ -94,6 +94,8 @@ class ScheduleModel {
   const ScheduleModel({
     this.id,
     this.date,
+    this.startDate,
+    this.endDate,
     this.notes,
     this.area,
     this.progress,
@@ -108,6 +110,8 @@ class ScheduleModel {
     return ScheduleModel(
       id: json['id']?.toString(),
       date: json['date']?.toString(),
+      startDate: json['start_date']?.toString(),
+      endDate: json['end_date']?.toString(),
       notes: json['notes']?.toString(),
       area: rawArea is Map<String, dynamic>
           ? RefModel.fromJson(rawArea)
@@ -136,6 +140,8 @@ class ScheduleModel {
 
   final String? id;
   final String? date;
+  final String? startDate;
+  final String? endDate;
   final String? notes;
   final RefModel? area;
   final ScheduleProgressModel? progress;
@@ -145,6 +151,8 @@ class ScheduleModel {
     return {
       'id': id,
       'date': date,
+      'start_date': startDate,
+      'end_date': endDate,
       'notes': notes,
       'area': area?.toJson(),
       'progress': progress?.toJson(),

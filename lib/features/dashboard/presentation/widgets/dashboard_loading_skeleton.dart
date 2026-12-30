@@ -145,7 +145,7 @@ class _DashboardLoadingSkeletonState extends State<DashboardLoadingSkeleton>
             ],
           ),
           const SizedBox(height: 20),
-          // Jadwal Monitoring header skeleton
+          // Antrian Target header skeleton
           Row(
             children: [
               Expanded(
@@ -160,7 +160,7 @@ class _DashboardLoadingSkeletonState extends State<DashboardLoadingSkeleton>
                     ),
                     const SizedBox(height: 6),
                     _SkeletonBox(
-                      width: 96,
+                      width: 180,
                       height: 11,
                       radius: 6,
                       color: boneColor,
@@ -172,24 +172,7 @@ class _DashboardLoadingSkeletonState extends State<DashboardLoadingSkeleton>
             ],
           ),
           const SizedBox(height: 12),
-          // Horizontal date slider skeleton
-          SizedBox(
-            height: 82,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: 7,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, _) => _SkeletonBox(
-                width: 54,
-                height: 82,
-                radius: 16,
-                color: cardBackground,
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          // Schedule task cards skeleton
+          // Priority queue task cards skeleton
           _TaskCardSkeleton(
             cardColor: isDark
                 ? colorScheme.surfaceContainer

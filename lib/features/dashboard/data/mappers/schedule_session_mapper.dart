@@ -8,22 +8,30 @@ import 'package:vgreen_mobile/features/stations/data/models/assignment_model.dar
 /// Maps [ScheduleSessionModel] DTOs to domain [ScheduleSessionItem] entities.
 extension ScheduleSessionModelMapper on ScheduleSessionModel {
   ScheduleSessionItem toEntity() {
-    final parsedDate = _parseDateOnly(scheduleDate);
+    final parsedEndDate = _parseDateOnly(endDate ?? scheduleDate);
+    final parsedStartDate = _parseOptionalDateOnly(startDate) ?? parsedEndDate;
+    final resolvedArea = (areaName ?? '').trim();
     final stationAdapter = ScheduleStationModel(
       summary: station ?? const StationSummaryModel(),
       scheduledReport: report,
     );
     final task = stationAdapter.toEntity(
-      scheduledDate: parsedDate,
+      scheduledDate: parsedEndDate,
+      startDate: parsedStartDate,
+      endDate: parsedEndDate,
+      daysOverdue: daysOverdue,
+      areaName: resolvedArea.isNotEmpty ? resolvedArea : null,
       scheduleId: scheduleId,
     );
 
     return ScheduleSessionItem(
       key: (key ?? '${scheduleId ?? ''}:${task.id}').trim(),
       scheduleId: (scheduleId ?? '').trim(),
-      scheduleDate: parsedDate,
+      scheduleDate: parsedEndDate,
+      startDate: parsedStartDate,
+      endDate: parsedEndDate,
       vendorOrganization: (vendorOrganization ?? '').trim(),
-      areaName: (areaName ?? '').trim(),
+      areaName: resolvedArea,
       daysOverdue: daysOverdue,
       task: task,
     );
@@ -36,6 +44,12 @@ extension ScheduleSessionModelMapper on ScheduleSessionModel {
     }
     final now = DateTime.now();
     return DateTime(now.year, now.month, now.day);
+  }
+
+  static DateTime? _parseOptionalDateOnly(String? rawDate) {
+    final parsed = rawDate != null ? DateTime.tryParse(rawDate.trim()) : null;
+    if (parsed == null) return null;
+    return DateTime(parsed.year, parsed.month, parsed.day);
   }
 }
 

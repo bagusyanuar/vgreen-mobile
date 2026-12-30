@@ -87,6 +87,7 @@ class _StationDetailContentState extends ConsumerState<_StationDetailContent> {
   GBadgeTone _statusTone(String statusId) {
     return switch (statusId.toUpperCase()) {
       'OPERATIONAL' => GBadgeTone.success,
+      'ONSITE' => GBadgeTone.primary,
       'CONSTRUCTION' => GBadgeTone.primary,
       'ON_HOLD' => GBadgeTone.warning,
       _ => GBadgeTone.neutral,
@@ -96,6 +97,7 @@ class _StationDetailContentState extends ConsumerState<_StationDetailContent> {
   GBadgeTone _machineStatusTone(String status) {
     return switch (status.toUpperCase()) {
       'OPERATIONAL' => GBadgeTone.success,
+      'ONSITE' => GBadgeTone.primary,
       'OFFLINE' => GBadgeTone.warning,
       'MAINTENANCE' => GBadgeTone.primary,
       'FAULT' || 'BROKEN' => GBadgeTone.error,
@@ -105,9 +107,10 @@ class _StationDetailContentState extends ConsumerState<_StationDetailContent> {
 
   String _machineStatusLabel(String status) {
     return switch (status.toUpperCase()) {
-      'OPERATIONAL' => 'Aktif',
+      'OPERATIONAL' => 'Go Live',
+      'ONSITE' => 'On Site',
       'OFFLINE' => 'Offline',
-      'MAINTENANCE' => 'Perawatan',
+      'MAINTENANCE' => 'Maintenance',
       'FAULT' || 'BROKEN' => 'Gangguan',
       _ => status,
     };

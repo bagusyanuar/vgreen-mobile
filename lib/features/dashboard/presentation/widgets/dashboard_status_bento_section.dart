@@ -25,7 +25,7 @@ class DashboardStatusBentoSection extends StatelessWidget {
   final VoidCallback onSurveyTap;
 
   static const Color _liveColor = Color(0xFF10B981);
-  static const Color _inProgressColor = Color(0xFFD97706);
+  static const Color _inProgressColor = Color(0xFF145DFB);
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +58,7 @@ class DashboardStatusBentoSection extends StatelessWidget {
             const SizedBox(width: BentoTokens.gridGap),
             Expanded(
               child: _StatusCountTile(
-                label: 'On Progress',
+                label: 'On Site',
                 count: summary.inProgressStationsCount,
                 dotColor: _inProgressColor,
                 onTap: onInProgressTap,

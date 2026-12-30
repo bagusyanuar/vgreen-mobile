@@ -33,8 +33,8 @@ class StationListCard extends StatelessWidget {
   (String label, GBadgeTone tone) _statusMeta(StationStatus status) {
     return switch (status) {
       StationStatus.live => ('Go Live', GBadgeTone.success),
-      StationStatus.inProgress => ('On Progress', GBadgeTone.warning),
-      StationStatus.survey => ('On Hold', GBadgeTone.primary),
+      StationStatus.inProgress => ('On Site', GBadgeTone.primary),
+      StationStatus.survey => ('On Hold', GBadgeTone.warning),
     };
   }
 

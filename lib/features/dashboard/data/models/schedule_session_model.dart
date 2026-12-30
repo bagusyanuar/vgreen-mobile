@@ -7,6 +7,8 @@ class ScheduleSessionModel {
     this.key,
     this.scheduleId,
     this.scheduleDate,
+    this.startDate,
+    this.endDate,
     this.vendorOrganization,
     this.areaName,
     this.station,
@@ -22,6 +24,8 @@ class ScheduleSessionModel {
       key: json['key']?.toString(),
       scheduleId: json['schedule_id']?.toString(),
       scheduleDate: json['schedule_date']?.toString(),
+      startDate: json['start_date']?.toString(),
+      endDate: json['end_date']?.toString(),
       vendorOrganization: json['vendor_organization']?.toString(),
       areaName: json['area_name']?.toString(),
       station: rawStation is Map<String, dynamic>
@@ -45,6 +49,8 @@ class ScheduleSessionModel {
   final String? key;
   final String? scheduleId;
   final String? scheduleDate;
+  final String? startDate;
+  final String? endDate;
   final String? vendorOrganization;
   final String? areaName;
   final StationSummaryModel? station;

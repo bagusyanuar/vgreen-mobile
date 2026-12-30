@@ -90,6 +90,8 @@ class DashboardMockDataSourceImpl implements DashboardRemoteDataSource {
             key: '${schedule.id}:${station.summary.id}',
             scheduleId: schedule.id,
             scheduleDate: schedule.date,
+            startDate: schedule.startDate ?? schedule.date,
+            endDate: schedule.endDate ?? schedule.date,
             vendorOrganization: 'VGreen Mock Vendor',
             areaName: 'Area Preview',
             station: station.summary,

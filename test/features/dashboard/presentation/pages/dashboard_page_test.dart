@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:vgreen_mobile/features/auth/data/datasources/auth_mock_datasource.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
@@ -19,6 +20,10 @@ import 'package:vgreen_mobile/features/stations/presentation/pages/stations_page
 import 'package:vgreen_mobile/features/stations/presentation/providers/stations_providers.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   Widget buildSubject({Duration dashboardDelay = Duration.zero}) {
     return ProviderScope(
       overrides: [
@@ -57,7 +62,7 @@ void main() {
 
       expect(find.byType(DashboardLoadingSkeleton), findsNothing);
       expect(find.text('Total Stasiun'), findsOneWidget);
-      expect(find.text('Jadwal Monitoring'), findsOneWidget);
+      expect(find.text('Antrian Target'), findsOneWidget);
     },
   );
 
@@ -77,12 +82,12 @@ void main() {
       expect(find.text('Mulai Survey'), findsNothing);
       expect(find.text('Total Stasiun'), findsOneWidget);
       expect(find.text('Go Live'), findsOneWidget);
-      expect(find.text('On Progress'), findsOneWidget);
+      expect(find.text('On Site'), findsOneWidget);
       expect(find.text('On Hold'), findsOneWidget);
-      expect(find.text('Jadwal Monitoring'), findsOneWidget);
+      expect(find.text('Antrian Target'), findsOneWidget);
       expect(find.text('3 Titik'), findsOneWidget);
-      expect(find.text('Disetujui'), findsOneWidget);
-      expect(find.text('SPKLU Kemang Raya Selatan'), findsOneWidget);
+      expect(find.text('Belum dimonitor'), findsAtLeastNWidgets(1));
+      expect(find.text('VGreen Hub Senopati #04'), findsOneWidget);
 
       expect(find.byIcon(LucideIcons.home), findsOneWidget);
       expect(find.byIcon(LucideIcons.mapPin), findsAtLeastNWidgets(1));
@@ -142,6 +147,8 @@ void main() {
       expect(find.byType(ProfilePage), findsOneWidget);
       expect(find.text('Profil'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Keluar'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Keluar'));
       await tester.pumpAndSettle();
 

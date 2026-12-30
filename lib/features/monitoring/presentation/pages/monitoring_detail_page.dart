@@ -2130,9 +2130,10 @@ class _MachineConditionCard extends StatelessWidget {
 
   (String label, GBadgeTone tone) _statusMeta(String rawStatus) {
     return switch (rawStatus.toUpperCase()) {
-      'OPERATIONAL' => ('Aktif', GBadgeTone.success),
+      'OPERATIONAL' => ('Go Live', GBadgeTone.success),
+      'ONSITE' => ('On Site', GBadgeTone.primary),
       'OFFLINE' => ('Offline', GBadgeTone.warning),
-      'MAINTENANCE' => ('Perawatan', GBadgeTone.primary),
+      'MAINTENANCE' => ('Maintenance', GBadgeTone.primary),
       'FAULT' || 'BROKEN' => ('Gangguan', GBadgeTone.error),
       _ => (rawStatus, GBadgeTone.neutral),
     };

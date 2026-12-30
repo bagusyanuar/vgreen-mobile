@@ -4,11 +4,18 @@ import 'package:vgreen_mobile/features/dashboard/domain/entities/station_task.da
 /// Anti-Corruption Layer (ACL) mapping [ScheduleModel] lists to [StationTask].
 extension ScheduleModelMapper on ScheduleModel {
   List<StationTask> toStationTasks() {
-    final parsedDate = _parseDateOnly(date);
+    final parsedEndDate = _parseDateOnly(endDate ?? date);
+    final parsedStartDate = _parseOptionalDateOnly(startDate);
+    final resolvedArea = area?.name?.trim();
     return stations
         .map(
-          (station) =>
-              station.toEntity(scheduledDate: parsedDate, scheduleId: id),
+          (station) => station.toEntity(
+            scheduledDate: parsedEndDate,
+            startDate: parsedStartDate,
+            endDate: parsedEndDate,
+            areaName: resolvedArea?.isNotEmpty == true ? resolvedArea : null,
+            scheduleId: id,
+          ),
         )
         .toList(growable: false);
   }
@@ -21,11 +28,24 @@ extension ScheduleModelMapper on ScheduleModel {
     final now = DateTime.now();
     return DateTime(now.year, now.month, now.day);
   }
+
+  static DateTime? _parseOptionalDateOnly(String? rawDate) {
+    final parsed = rawDate != null ? DateTime.tryParse(rawDate.trim()) : null;
+    if (parsed == null) return null;
+    return DateTime(parsed.year, parsed.month, parsed.day);
+  }
 }
 
 /// Anti-Corruption Layer (ACL) mapping [ScheduleStationModel] to [StationTask].
 extension ScheduleStationMapper on ScheduleStationModel {
-  StationTask toEntity({required DateTime scheduledDate, String? scheduleId}) {
+  StationTask toEntity({
+    required DateTime scheduledDate,
+    DateTime? startDate,
+    DateTime? endDate,
+    int? daysOverdue,
+    String? areaName,
+    String? scheduleId,
+  }) {
     final rawAddress = (summary.address ?? '').trim();
     final locationParts = [
       summary.city?.trim(),
@@ -55,6 +75,10 @@ extension ScheduleStationMapper on ScheduleStationModel {
       status: status,
       hasPhotoDocumentation: report != null,
       scheduledDate: scheduledDate,
+      startDate: startDate,
+      endDate: endDate,
+      daysOverdue: daysOverdue,
+      areaName: areaName,
       reviewNote: reviewNote,
       scheduleId: scheduleId?.trim().isNotEmpty == true
           ? scheduleId!.trim()

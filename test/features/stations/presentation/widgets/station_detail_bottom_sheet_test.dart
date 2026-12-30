@@ -146,7 +146,7 @@ void main() {
               code: 'VG-JKT-00002',
               name: 'Stasiun Senopati',
               statusId: 'CONSTRUCTION',
-              statusName: 'On Progress',
+              statusName: 'On Site',
             ),
           );
         },
@@ -169,7 +169,7 @@ void main() {
       expect(attempts, 2);
       expect(find.text('VG-JKT-00002'), findsOneWidget);
       expect(find.text('Stasiun Senopati'), findsOneWidget);
-      expect(find.text('On Progress'), findsOneWidget);
+      expect(find.text('On Site'), findsOneWidget);
     },
   );
 }

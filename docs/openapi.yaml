@@ -5,7 +5,7 @@
 openapi: 3.0.3
 info:
   title: V-Green SSI - API Android
-  version: 1.0.0
+  version: 1.2.1
   description: |
     Kontrak `/api/v1` untuk aplikasi lapangan. Panduan per layar ada di halaman dokumentasi lainnya.
 
@@ -23,6 +23,17 @@ info:
     - Logika aplikasi membaca `code`, bukan `message`.
     - Abaikan field dan jenis notifikasi yang tidak dikenal; keduanya bisa bertambah.
     - Response 5xx dan 413 bisa datang tanpa bentuk standar.
+
+    **Riwayat versi** (bentuk lama tetap ada)
+
+    - **1.2.1** (2026-12-29): tanggal target hanya informasi. Tab Menunggu tanpa `from`/`to` memuat semua target yang
+      belum dilaporkan, dan `schedule_id` target yang belum mulai diterima saat submit. Bentuk tetap.
+    - **1.2.0** (2026-12-26): `PATCH /stations/{id}/coordinates`; status stasiun `ONSITE`; target per periode
+      (`start_date`, `end_date`); notifikasi `station_location_moved`. Satu perubahan arti: `date` pada
+      target kini tenggat, bukan hari kunjungan.
+    - **1.1.0** (2026-12-22): `GET /schedule-sessions` (empat tab layar Target, sejak 2026-12-21) dan query
+      `from`/`to` di endpoint itu untuk saringan tanggal tab Menunggu dan Belum direview. Push FCM aktif.
+    - **1.0.0** (2026-12-17): kontrak awal untuk tim Android.
 servers:
   - url: https://dev.youseemobileled.com/api/v1
     description: Server dev
@@ -36,7 +47,7 @@ tags:
   - name: Login dan sesi
   - name: Umum
   - name: Penugasan dan stasiun
-  - name: Jadwal
+  - name: Target
   - name: Laporan monitoring
   - name: Kontrak V-Green
   - name: Notifikasi
@@ -215,8 +226,8 @@ paths:
     get:
       tags: [Penugasan dan stasiun]
       operationId: listAssignments
-      summary: Daftar stasiun penugasan
-      description: Vendor lapangan hanya menerima stasiun organisasinya. Admin dan Direktur menerima semua.
+      summary: Daftar stasiun
+      description: Semua stasiun. Akun vendor tanpa organisasi menerima daftar kosong.
       parameters:
         - name: search
           in: query
@@ -250,9 +261,10 @@ paths:
                               status_counts:
                                 type: object
                                 description: Mengikuti `search`, tidak mengikuti `status`
-                                required: [OPERATIONAL, CONSTRUCTION, ON_HOLD]
+                                required: [OPERATIONAL, ONSITE, CONSTRUCTION, ON_HOLD]
                                 properties:
                                   OPERATIONAL: { type: integer, example: 1 }
+                                  ONSITE: { type: integer, example: 0 }
                                   CONSTRUCTION: { type: integer, example: 0 }
                                   ON_HOLD: { type: integer, example: 0 }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -283,13 +295,50 @@ paths:
         '403': { $ref: '#/components/responses/StationNotAssigned' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /stations/{id}/coordinates:
+    patch:
+      tags: [Penugasan dan stasiun]
+      operationId: updateStationCoordinates
+      summary: Perbaiki posisi titik stasiun
+      description: >-
+        Koordinat baru langsung berlaku, tanpa batas jarak. Koordinat lama tercatat di server dan Admin
+        SSI diberi notifikasi. Koordinat yang sama dengan yang tersimpan dijawab 200 tanpa perubahan.
+      parameters:
+        - $ref: '#/components/parameters/StationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [latitude, longitude]
+              properties:
+                latitude: { type: number, minimum: -12, maximum: 7, example: -6.2088123 }
+                longitude: { type: number, minimum: 94, maximum: 142, example: 106.8456789 }
+      responses:
+        '200':
+          description: Detail stasiun dengan koordinat terbaru
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/StationDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/StationNotAssigned' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /schedules:
     get:
-      tags: [Jadwal]
+      tags: [Target]
       operationId: listSchedules
-      summary: Jadwal monitoring
+      summary: Target monitoring
       description: |
-        Tanpa pagination. Tanpa `from` dan `to`: hari ini sampai 6 hari ke depan (WIB). Hanya satu diisi:
+        Mengembalikan target yang periodenya beririsan dengan rentang. Tanpa pagination. Tanpa `from` dan `to`: hari ini sampai 6 hari ke depan (WIB). Hanya satu diisi:
         rentang 7 hari. Maksimum 31 hari.
       parameters:
         - name: from
@@ -300,7 +349,7 @@ paths:
           schema: { type: string, format: date }
       responses:
         '200':
-          description: Jadwal, urut tanggal lalu nama area
+          description: Target, urut `start_date`, `end_date`, lalu nama area
           content:
             application/json:
               schema:
@@ -312,6 +361,74 @@ paths:
                       data:
                         type: array
                         items: { $ref: '#/components/schemas/Schedule' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /schedule-sessions:
+    get:
+      tags: [Target]
+      operationId: listScheduleSessions
+      summary: Sesi target per status (empat tab layar Target)
+      description: |
+        Satu baris = satu titik di satu target, dipaginasi. `meta.counts` tidak terpengaruh `status`
+        dan `search`; `waiting` dan `pending_review` ikut `from`/`to`, `revision_required` dan `approved` tidak. Tanpa `from`/`to`, Menunggu berisi semua target yang belum dilaporkan, termasuk yang belum mulai. Dengan `from`/`to`,
+        yang muncul target yang periodenya beririsan dengan rentang itu, termasuk yang akan datang. Tiga status
+        laporan tidak dibatasi tanggal, jadi Revisi tetap muncul sampai dikirim ulang.
+        `FIELD_VENDOR` hanya melihat target organisasinya.
+      parameters:
+        - name: status
+          in: query
+          description: Kosong = semua. Nilai lain 422.
+          schema: { $ref: '#/components/schemas/ScheduleSessionStatus' }
+        - name: search
+          in: query
+          description: Kode, nama, atau kota titik
+          schema: { type: string, maxLength: 255 }
+        - name: from
+          in: query
+          description: |
+            **Baru di 1.1.0.** Tanggal awal target (`YYYY-MM-DD`, WIB, inklusif). Hanya menyaring tab Menunggu dan Belum direview;
+            Revisi dan Disetujui tidak terpengaruh. Boleh dikirim tanpa `to`. Bila `from` atau `to` dikirim, tab Menunggu
+            memakai rentang ini (tanpa `from` tidak ada batas bawah).
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          description: |
+            **Baru di 1.1.0.** Tanggal akhir target (`YYYY-MM-DD`, WIB, inklusif). Aturan sama dengan `from`. `from` > `to` atau
+            rentang lebih dari 366 hari → 422.
+          schema: { type: string, format: date }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Sesi target
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    required: [data, meta]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ScheduleSession' }
+                      meta:
+                        allOf:
+                          - $ref: '#/components/schemas/PageMeta'
+                          - type: object
+                            required: [counts]
+                            properties:
+                              counts:
+                                type: object
+                                required: [all, waiting, pending_review, revision_required, approved]
+                                properties:
+                                  all: { type: integer, example: 7, description: Jumlah keempat tab }
+                                  waiting: { type: integer, example: 3 }
+                                  pending_review: { type: integer, example: 2 }
+                                  revision_required: { type: integer, example: 1 }
+                                  approved: { type: integer, example: 1 }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/AccountForbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
@@ -344,7 +461,7 @@ paths:
       operationId: submitInspection
       summary: Kirim laporan monitoring beserta 7 foto
       description: |
-        Hanya untuk stasiun yang ditugaskan. Ketujuh foto wajib. Semua mesin aktif stasiun wajib dinilai:
+        Vendor boleh melapor di semua stasiun (akun harus punya organisasi). Ketujuh foto wajib. Semua mesin aktif stasiun wajib dinilai:
         tambah indeks (`machine_conditions[4][...]` dan seterusnya) bila mesinnya lebih dari empat.
 
         Kompres foto di perangkat: sisi terpanjang 1920 px, JPEG kualitas sekitar 80. Batas server 10 MB
@@ -374,7 +491,7 @@ paths:
                       description: UUID buatan aplikasi, dibuat sekali saat form dibuka dan dipakai ulang di setiap percobaan kirim
                     schedule_id:
                       type: string
-                      description: Id jadwal yang dibuka petugas. Tidak cocok berarti diabaikan tanpa error
+                      description: Id target yang dibuka petugas. Tidak cocok berarti diabaikan tanpa error
                 - $ref: '#/components/schemas/InspectionForm'
       responses:
         '201':
@@ -525,7 +642,7 @@ paths:
       tags: [Kontrak V-Green]
       operationId: showContract
       summary: Detail kontrak dan titiknya
-      description: Vendor lapangan hanya menerima titik yang ditugaskan kepadanya, jadi `stations` bisa lebih sedikit dari `recap.total`.
+      description: '`stations` berisi semua titik kontrak; akun vendor tanpa organisasi menerima `[]`. `recap.operational` tidak menghitung titik `ONSITE`.'
       parameters:
         - name: id
           in: path
@@ -554,7 +671,9 @@ paths:
       summary: Daftarkan token FCM
       description: |
         Panggil setiap login dan setiap FCM memberi token baru. Simpan `id` dari respons untuk
-        menghapusnya. Pengiriman push belum aktif; sementara ini baca `GET /notifications`.
+        menghapusnya, dan panggil `DELETE /devices/{id}` saat logout. Server mengirim push FCM ke
+        token ini begitu kredensial Firebase terpasang (belum teruji di perangkat); sampai itu
+        dicatat aktif, baca juga `GET /notifications`. Bentuk pesan push ada di schema `FcmPushMessage`.
       requestBody:
         required: true
         content:
@@ -767,7 +886,7 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           example: { success: false, code: account_inactive, message: Akun Anda telah dinonaktifkan. Hubungi Admin PT SSI., data: null }
     StationNotAssigned:
-      description: '`station_not_assigned`: stasiun bukan penugasan pengguna. Bisa juga `account_inactive` atau `role_not_allowed`'
+      description: '`station_not_assigned`: akun vendor tanpa organisasi. Bisa juga `account_inactive` atau `role_not_allowed`'
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -860,7 +979,7 @@ components:
         last_page: { type: integer, example: 1 }
 
     # ---------- Nilai tetap ----------
-    StationStatusId: { type: string, enum: [OPERATIONAL, CONSTRUCTION, ON_HOLD] }
+    StationStatusId: { type: string, enum: [OPERATIONAL, ONSITE, CONSTRUCTION, ON_HOLD] }
     FacilityTypeId: { type: string, enum: [EVCS, BSS, COMBINED] }
     OwnershipType: { type: string, enum: [SWASTA, PEMERINTAH] }
     ContractStatus: { type: string, enum: [UPCOMING, ACTIVE, EXPIRING, EXPIRED] }
@@ -956,7 +1075,7 @@ components:
             socket_types: { type: string, nullable: true, example: CCS2 }
             slot_count: { type: integer, example: 4 }
             operational_hours: { type: string, nullable: true, example: 24 jam }
-            vendor_name: { type: string, nullable: true, example: PT Contoh }
+            vendor_name: { type: string, nullable: true, example: null, description: Selalu `null` sejak 2026-12-18 }
             landlord_type:
               type: object
               required: [id, name]
@@ -987,8 +1106,8 @@ components:
                 name: { type: string, example: Go Live }
                 color_code: { type: string, nullable: true }
             postal_code: { type: string, nullable: true }
-            landlord_name: { type: string, nullable: true, description: 'Data pribadi, jangan ditulis ke log' }
-            landlord_phone: { type: string, nullable: true, description: 'Data pribadi, jangan ditulis ke log' }
+            landlord_name: { type: string, nullable: true, description: 'Hanya Admin dan Direktur; vendor selalu `null`. Data pribadi' }
+            landlord_phone: { type: string, nullable: true, description: 'Hanya Admin dan Direktur; vendor selalu `null`. Data pribadi' }
             machines:
               type: array
               items: { $ref: '#/components/schemas/Machine' }
@@ -1004,15 +1123,17 @@ components:
         power_capacity_kw: { type: integer, nullable: true, example: 120 }
         socket_types: { type: string, nullable: true, example: CCS2 }
         slot_or_gun_count: { type: integer, example: 2 }
-        status: { type: string, example: OPERATIONAL }
+        status: { type: string, enum: [ONSITE, OPERATIONAL, MAINTENANCE], example: OPERATIONAL }
 
-    # ---------- Jadwal ----------
+    # ---------- Target ----------
     Schedule:
       type: object
-      required: [id, date, notes, area, progress, stations]
+      required: [id, date, start_date, end_date, notes, area, progress, stations]
       properties:
         id: { type: string }
-        date: { type: string, format: date, description: Tanggal WIB }
+        date: { type: string, format: date, description: 'Tenggat (WIB), sama dengan `end_date`' }
+        start_date: { type: string, format: date, description: Awal periode target (WIB) }
+        end_date: { type: string, format: date, description: Tenggat target (WIB) }
         notes: { type: string, nullable: true }
         area:
           type: object
@@ -1038,7 +1159,7 @@ components:
             scheduled_report:
               type: object
               nullable: true
-              description: '`null` berarti titik ini belum dimonitor di jadwal ini'
+              description: '`null` berarti titik ini belum dimonitor di target ini'
               required: [id, approval_status, submitted_at, first_submitted_at, reviewed_at, rejection_reason]
               properties:
                 id: { type: string }
@@ -1047,6 +1168,38 @@ components:
                 first_submitted_at: { type: string, format: date-time, nullable: true }
                 reviewed_at: { type: string, format: date-time, nullable: true }
                 rejection_reason: { type: string, nullable: true }
+
+    ScheduleSessionStatus:
+      type: string
+      enum: [WAITING, PENDING_REVIEW, REVISION_REQUIRED, APPROVED]
+    ScheduleSession:
+      type: object
+      required: [key, schedule_id, schedule_date, start_date, end_date, vendor_organization, area_name, station, days_overdue, report]
+      properties:
+        key: { type: string, description: '`<schedule_id>:<station_id>`, unik' }
+        schedule_id: { type: string }
+        schedule_date: { type: string, format: date, description: 'Tenggat (WIB), sama dengan `end_date`' }
+        start_date: { type: string, format: date, description: Awal periode target (WIB) }
+        end_date: { type: string, format: date, description: Tenggat target (WIB) }
+        vendor_organization: { type: string }
+        area_name: { type: string }
+        station: { $ref: '#/components/schemas/StationSummary' }
+        days_overdue:
+          type: integer
+          nullable: true
+          description: Hanya status WAITING; hari sejak tenggat lewat, 0 = periode masih berjalan. Selain itu `null`.
+        report:
+          type: object
+          nullable: true
+          description: '`null` hanya untuk status WAITING'
+          required: [id, approval_status, submitted_at, first_submitted_at, reviewed_at, rejection_reason]
+          properties:
+            id: { type: string }
+            approval_status: { $ref: '#/components/schemas/ApprovalStatus' }
+            submitted_at: { type: string, format: date-time, nullable: true }
+            first_submitted_at: { type: string, format: date-time, nullable: true }
+            reviewed_at: { type: string, format: date-time, nullable: true }
+            rejection_reason: { type: string, nullable: true }
 
     # ---------- Laporan ----------
     ChecklistSlot:
@@ -1064,7 +1217,7 @@ components:
       properties:
         id: { type: string }
         station_id: { type: string }
-        schedule_id: { type: string, nullable: true, description: '`null` berarti dikirim di luar jadwal' }
+        schedule_id: { type: string, nullable: true, description: '`null` berarti dikirim di luar target' }
         client_ref: { type: string, nullable: true }
         station_code: { type: string, example: VG-BKS-00001 }
         station: { $ref: '#/components/schemas/StationRef' }
@@ -1088,11 +1241,13 @@ components:
         schedule:
           type: object
           nullable: true
-          description: 'Jadwal asal. `null` berarti di luar jadwal'
-          required: [id, date]
+          description: 'Target asal. `null` berarti di luar target'
+          required: [id, date, start_date, end_date]
           properties:
             id: { type: string }
-            date: { type: string, format: date }
+            date: { type: string, format: date, description: 'Sama dengan `end_date`' }
+            start_date: { type: string, format: date }
+            end_date: { type: string, format: date }
     InspectionDetail:
       type: object
       required: [id, schedule_id, station, stage, overall_condition, physical_condition, electrical_condition, issues_found, machine_conditions, submission_gps, approval_status, submitted_at, first_submitted_at, reviewed_at, reviewed_by, submitted_by, schedule, notes, rejection_reason, photos]
@@ -1133,11 +1288,13 @@ components:
         schedule:
           type: object
           nullable: true
-          description: 'Jadwal asal. `null` berarti di luar jadwal'
-          required: [id, date]
+          description: 'Target asal. `null` berarti di luar target'
+          required: [id, date, start_date, end_date]
           properties:
             id: { type: string }
-            date: { type: string, format: date }
+            date: { type: string, format: date, description: 'Sama dengan `end_date`' }
+            start_date: { type: string, format: date }
+            end_date: { type: string, format: date }
         notes: { type: string, nullable: true }
         rejection_reason: { type: string, nullable: true }
         photos:
@@ -1266,7 +1423,7 @@ components:
       required: [id, type, title, body, data, read_at, created_at]
       properties:
         id: { type: string, format: uuid }
-        type: { type: string, example: station_assigned, description: 'Saat ini: `station_assigned`, `schedule_assigned`, `inspection_approved`, `inspection_revision_required`' }
+        type: { type: string, example: station_assigned, description: 'Saat ini: `station_assigned`, `station_location_moved` (hanya akun Admin SSI), `schedule_assigned`, `inspection_approved`, `inspection_revision_required`, `inspection_submitted` dan `inspection_resubmitted` (hanya Admin SSI dan Direktur), `contract_billing_due` dan `station_rent_due` (hanya Admin SSI). `station_assigned` tidak dikirim lagi' }
         title: { type: string, nullable: true }
         body: { type: string, nullable: true }
         data:
@@ -1275,6 +1432,36 @@ components:
           additionalProperties: true
         read_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
+
+    FcmPushMessage:
+      type: object
+      description: |
+        Bentuk pesan push FCM dari server (bukan respons API; hanya dokumentasi). Semua nilai `data`
+        berupa string: `null` jadi `""`, array atau objek jadi string JSON. Channel notifikasi
+        `vgreen_notifikasi` harus dibuat di aplikasi. Saat diketuk, panggil
+        `POST /notifications/{notification_id}/read`.
+      properties:
+        notification:
+          type: object
+          properties:
+            title: { type: string }
+            body: { type: string }
+        data:
+          type: object
+          description: Key sama dengan `Notification.data`, ditambah `notification_id`, `type`, `title`, `body`
+          required: [notification_id, type]
+          additionalProperties: { type: string }
+          properties:
+            notification_id: { type: string, description: Sama dengan `Notification.id` }
+            type: { type: string, example: inspection_approved }
+        android:
+          type: object
+          properties:
+            priority: { type: string, example: high }
+            notification:
+              type: object
+              properties:
+                channel_id: { type: string, example: vgreen_notifikasi }
 
     # ---------- Data master ----------
     Province:

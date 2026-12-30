@@ -8,6 +8,7 @@ import 'package:vgreen_mobile/core/notifications/fcm_service.dart';
 import 'package:vgreen_mobile/core/theme/bento_tokens.dart';
 import 'package:vgreen_mobile/features/auth/domain/entities/auth_session.dart';
 import 'package:vgreen_mobile/features/auth/presentation/providers/auth_providers.dart';
+import 'package:vgreen_mobile/features/dashboard/domain/entities/schedule_session.dart';
 import 'package:vgreen_mobile/features/dashboard/domain/entities/station_task.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:vgreen_mobile/features/dashboard/presentation/widgets/dashboard_floating_navbar.dart';
@@ -36,6 +37,9 @@ class DashboardPage extends ConsumerStatefulWidget {
 }
 
 class _DashboardPageState extends ConsumerState<DashboardPage> {
+  static final ScheduleSessionsQuery _dashboardQueueQuery =
+      ScheduleSessionsQuery(status: ScheduleSessionStatus.waiting, perPage: 5);
+
   int _currentIndex = 0;
   StreamSubscription<FcmNotificationPayload>? _fcmForegroundSub;
 
@@ -100,7 +104,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final authState = ref.watch(authProvider);
-    final schedulesAsync = ref.watch(dashboardSchedulesProvider);
+    final queueAsync = ref.watch(
+      scheduleSessionsProvider(_dashboardQueueQuery),
+    );
     final stationStatusAsync = ref.watch(stationStatusSummaryProvider);
     final user = switch (authState) {
       AsyncData<AuthSession?>(:final value) => value?.user,
@@ -134,17 +140,26 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                     index: _currentIndex,
                     children: [
                       _DashboardHomeContent(
-                        schedulesAsync: schedulesAsync,
+                        queueAsync: queueAsync,
                         stationStatusAsync: stationStatusAsync,
                         onRetry: () {
-                          ref.invalidate(dashboardSchedulesProvider);
+                          ref.invalidate(
+                            scheduleSessionsProvider(_dashboardQueueQuery),
+                          );
                           ref.invalidate(stationStatusSummaryProvider);
                         },
                         onRefresh: () async {
+                          ref.invalidate(
+                            scheduleSessionsProvider(_dashboardQueueQuery),
+                          );
                           ref.invalidate(dashboardSchedulesProvider);
+                          ref.invalidate(scheduleSessionsFeedProvider);
                           ref.invalidate(stationStatusSummaryProvider);
                           await Future.wait([
-                            ref.read(dashboardSchedulesProvider.future),
+                            ref.read(
+                              scheduleSessionsProvider(_dashboardQueueQuery)
+                                  .future,
+                            ),
                             ref.read(stationStatusSummaryProvider.future),
                           ]);
                         },
@@ -201,7 +216,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 
 class _DashboardHomeContent extends StatelessWidget {
   const _DashboardHomeContent({
-    required this.schedulesAsync,
+    required this.queueAsync,
     required this.stationStatusAsync,
     required this.onRetry,
     required this.onRefresh,
@@ -213,7 +228,7 @@ class _DashboardHomeContent extends StatelessWidget {
     required this.onStationTap,
   });
 
-  final AsyncValue<List<StationTask>> schedulesAsync;
+  final AsyncValue<ScheduleSessionPage> queueAsync;
   final AsyncValue<StationStatusCounts> stationStatusAsync;
   final VoidCallback onRetry;
   final Future<void> Function() onRefresh;
@@ -226,33 +241,33 @@ class _DashboardHomeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (schedulesAsync.isLoading || stationStatusAsync.isLoading) {
+    if (queueAsync.isLoading || stationStatusAsync.isLoading) {
       return const DashboardLoadingSkeleton();
     }
-    if (schedulesAsync.hasError || stationStatusAsync.hasError) {
+    if (queueAsync.hasError || stationStatusAsync.hasError) {
       return DashboardErrorView(onRetry: onRetry);
     }
 
-    final schedules = schedulesAsync.value;
+    final sessionPage = queueAsync.value;
     final stationCounts = stationStatusAsync.value;
-    if (schedules == null || stationCounts == null) {
+    if (sessionPage == null || stationCounts == null) {
       return const DashboardLoadingSkeleton();
     }
 
+    final queueTasks = sessionPage.items
+        .map((item) => item.task)
+        .toList(growable: false);
+
     final summary = DashboardSummary(
-      completedCount: schedules
-          .where((s) => s.status == StationSurveyStatus.approved)
-          .length,
-      totalAssignedCount: schedules.length,
-      newFromAdminCount: schedules
-          .where((s) => s.status == StationSurveyStatus.needsSurvey)
-          .length,
+      completedCount: sessionPage.counts.approved,
+      totalAssignedCount: sessionPage.counts.all,
+      newFromAdminCount: sessionPage.counts.waiting,
       totalStationsCount: stationCounts.total,
       liveStationsCount: stationCounts.live,
       inProgressStationsCount: stationCounts.inProgress,
       surveyStationsCount: stationCounts.onHold,
-      priorityStation: schedules.isNotEmpty
-          ? schedules.first
+      priorityStation: queueTasks.isNotEmpty
+          ? queueTasks.first
           : StationTask(
               id: '',
               code: '',
@@ -270,7 +285,8 @@ class _DashboardHomeContent extends StatelessWidget {
       onRefresh: onRefresh,
       child: _DashboardHomeTab(
         summary: summary,
-        stations: schedules,
+        stations: queueTasks,
+        waitingCount: sessionPage.counts.waiting,
         onOpenMonitoring: onOpenMonitoring,
         onOpenStations: onOpenStations,
         onOpenLiveStations: onOpenLiveStations,
@@ -286,6 +302,7 @@ class _DashboardHomeTab extends StatelessWidget {
   const _DashboardHomeTab({
     required this.summary,
     required this.stations,
+    required this.waitingCount,
     required this.onOpenMonitoring,
     required this.onOpenStations,
     required this.onOpenLiveStations,
@@ -296,6 +313,7 @@ class _DashboardHomeTab extends StatelessWidget {
 
   final DashboardSummary summary;
   final List<StationTask> stations;
+  final int waitingCount;
   final VoidCallback onOpenMonitoring;
   final VoidCallback onOpenStations;
   final VoidCallback onOpenLiveStations;
@@ -324,6 +342,7 @@ class _DashboardHomeTab extends StatelessWidget {
         const SizedBox(height: 20),
         DashboardStationQueueSection(
           stations: stations,
+          totalCount: waitingCount,
           onStationTap: onStationTap,
           onSeeAllTap: onOpenMonitoring,
         ),

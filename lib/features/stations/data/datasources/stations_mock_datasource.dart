@@ -86,7 +86,7 @@ class StationsMockDataSourceImpl implements StationsRemoteDataSource {
       StationStatus.live => const RefModel(id: 'OPERATIONAL', name: 'Go Live'),
       StationStatus.inProgress => const RefModel(
         id: 'CONSTRUCTION',
-        name: 'On Progress',
+        name: 'On Site',
       ),
       StationStatus.survey => const RefModel(id: 'ON_HOLD', name: 'On Hold'),
     };

@@ -6,14 +6,15 @@ import 'package:vgreen_mobile/features/dashboard/presentation/widgets/station_ta
 import 'package:vgreen_mobile/shared/widgets/bento_card.dart';
 import 'package:vgreen_mobile/shared/widgets/g_badge.dart';
 
-/// Admin-assigned monitoring schedule section with a 1-month horizontal date
-/// slider, filtered task cards for the selected date, and an empty state when
-/// no assignments exist on that day.
-class DashboardStationQueueSection extends StatefulWidget {
+/// Priority target queue section on the field dashboard displaying pending
+/// monitoring targets ordered by urgency (`days_overdue` descending, then
+/// nearest deadline).
+class DashboardStationQueueSection extends StatelessWidget {
   const DashboardStationQueueSection({
     required this.stations,
     required this.onStationTap,
     required this.onSeeAllTap,
+    this.totalCount,
     this.initialDate,
     super.key,
   });
@@ -21,125 +22,17 @@ class DashboardStationQueueSection extends StatefulWidget {
   final List<StationTask> stations;
   final ValueChanged<StationTask> onStationTap;
   final VoidCallback onSeeAllTap;
+  final int? totalCount;
+
+  /// Legacy optional parameter kept for backwards compatibility; no longer used
+  /// since targets are displayed as a priority queue.
   final DateTime? initialDate;
-
-  @override
-  State<DashboardStationQueueSection> createState() =>
-      _DashboardStationQueueSectionState();
-}
-
-class _DashboardStationQueueSectionState
-    extends State<DashboardStationQueueSection> {
-  static const double _dateTileWidth = 54;
-  static const double _dateTileGap = 8;
-
-  static const List<String> _monthNames = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-  ];
-
-  static const List<String> _weekdayNames = [
-    'Sen',
-    'Sel',
-    'Rab',
-    'Kam',
-    'Jum',
-    'Sab',
-    'Min',
-  ];
-
-  static const List<String> _fullWeekdayNames = [
-    'Senin',
-    'Selasa',
-    'Rabu',
-    'Kamis',
-    'Jumat',
-    'Sabtu',
-    'Minggu',
-  ];
-
-  static const List<String> _shortMonthNames = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-
-  late DateTime _selectedDate;
-  late final ScrollController _scrollController;
-
-  @override
-  void initState() {
-    super.initState();
-    final now = widget.initialDate ?? DateTime.now();
-    _selectedDate = DateTime(now.year, now.month, now.day);
-    _scrollController = ScrollController();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _scrollToSelectedDate(animate: false);
-    });
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  void _scrollToSelectedDate({bool animate = true}) {
-    if (!_scrollController.hasClients) return;
-    final itemExtent = _dateTileWidth + _dateTileGap;
-    final targetOffset = ((_selectedDate.day - 1) * itemExtent - itemExtent)
-        .clamp(0.0, _scrollController.position.maxScrollExtent);
-
-    if (animate) {
-      _scrollController.animateTo(
-        targetOffset,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOutCubic,
-      );
-    } else {
-      _scrollController.jumpTo(targetOffset);
-    }
-  }
-
-  bool _isSameDay(DateTime a, DateTime b) {
-    return a.year == b.year && a.month == b.month && a.day == b.day;
-  }
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final daysInMonth = DateTime(
-      _selectedDate.year,
-      _selectedDate.month + 1,
-      0,
-    ).day;
-    final monthLabel =
-        '${_monthNames[_selectedDate.month - 1]} ${_selectedDate.year}';
-
-    final filteredStations = widget.stations
-        .where((station) => _isSameDay(station.scheduledDate, _selectedDate))
-        .toList();
+    final badgeCount = totalCount ?? stations.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -150,19 +43,33 @@ class _DashboardStationQueueSectionState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Jadwal Monitoring',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
-                      color: colorScheme.onSurface,
-                    ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'Antrian Target',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      GBadge(
+                        label: '$badgeCount Titik',
+                        size: GBadgeSize.small,
+                        tone: badgeCount == 0
+                            ? GBadgeTone.neutral
+                            : GBadgeTone.primary,
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    monthLabel,
+                    'Prioritas target yang belum dilaporkan',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.labelMedium?.copyWith(
@@ -174,7 +81,7 @@ class _DashboardStationQueueSectionState
               ),
             ),
             TextButton(
-              onPressed: widget.onSeeAllTap,
+              onPressed: onSeeAllTap,
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 minimumSize: const Size(48, 40),
@@ -190,289 +97,81 @@ class _DashboardStationQueueSectionState
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 90,
-          child: ListView.separated(
-            controller: _scrollController,
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            itemCount: daysInMonth,
-            separatorBuilder: (_, _) => const SizedBox(width: _dateTileGap),
-            itemBuilder: (context, index) {
-              final date = DateTime(
-                _selectedDate.year,
-                _selectedDate.month,
-                index + 1,
-              );
-              final isSelected = _isSameDay(date, _selectedDate);
-              final hasTasks = widget.stations.any(
-                (station) => _isSameDay(station.scheduledDate, date),
-              );
-
-              return _DateSliderTile(
-                width: _dateTileWidth,
-                dayNumber: '${date.day}',
-                weekdayLabel: _weekdayNames[date.weekday - 1],
-                isSelected: isSelected,
-                hasTasks: hasTasks,
-                onTap: () {
-                  setState(() => _selectedDate = date);
-                  _scrollToSelectedDate();
-                },
-              );
-            },
-          ),
-        ),
         const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${_fullWeekdayNames[_selectedDate.weekday - 1]}, ${_selectedDate.day} ${_shortMonthNames[_selectedDate.month - 1]}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: colorScheme.onSurfaceVariant,
+        if (stations.isEmpty)
+          const _EmptyQueueCard()
+        else
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: stations
+                .map(
+                  (station) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: StationTaskCard(
+                      station: station,
+                      onTap: () => onStationTap(station),
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              GBadge(
-                label: '${filteredStations.length} Titik',
-                size: GBadgeSize.small,
-                tone: filteredStations.isEmpty
-                    ? GBadgeTone.neutral
-                    : GBadgeTone.primary,
-              ),
-            ],
+                )
+                .toList(),
           ),
-        ),
-        const SizedBox(height: 10),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 240),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (child, animation) {
-            final slideAnimation = Tween<Offset>(
-              begin: const Offset(0, 0.04),
-              end: Offset.zero,
-            ).animate(animation);
-            return FadeTransition(
-              opacity: animation,
-              child: SlideTransition(position: slideAnimation, child: child),
-            );
-          },
-          child: filteredStations.isEmpty
-              ? _EmptyScheduleCard(key: ValueKey('empty-$_selectedDate'))
-              : Column(
-                  key: ValueKey('list-$_selectedDate'),
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: filteredStations
-                      .map(
-                        (station) => Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: StationTaskCard(
-                            station: station,
-                            onTap: () => widget.onStationTap(station),
-                          ),
-                        ),
-                      )
-                      .toList(),
-                ),
-        ),
       ],
     );
   }
 }
 
-class _DateSliderTile extends StatelessWidget {
-  const _DateSliderTile({
-    required this.width,
-    required this.dayNumber,
-    required this.weekdayLabel,
-    required this.isSelected,
-    required this.hasTasks,
-    required this.onTap,
-  });
-
-  final double width;
-  final String dayNumber;
-  final String weekdayLabel;
-  final bool isSelected;
-  final bool hasTasks;
-  final VoidCallback onTap;
+class _EmptyQueueCard extends StatelessWidget {
+  const _EmptyQueueCard();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final textTheme = theme.textTheme;
-    final isDark = theme.brightness == Brightness.dark;
-    const tileRadius = 16.0;
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final backgroundColor = isSelected
-        ? colorScheme.primary
-        : (isDark ? colorScheme.surfaceContainer : colorScheme.surface);
-    final dayColor = isSelected ? colorScheme.onPrimary : colorScheme.onSurface;
-    final weekdayColor = isSelected
-        ? colorScheme.onPrimary.withValues(alpha: 0.85)
-        : colorScheme.onSurfaceVariant;
-    final dotColor = isSelected ? colorScheme.onPrimary : colorScheme.primary;
-
-    return SizedBox(
-      width: width,
-      child: AnimatedScale(
-        scale: isSelected ? 1.03 : 1.0,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutBack,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 240),
-          curve: Curves.easeOutCubic,
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            borderRadius: BorderRadius.circular(tileRadius),
-            boxShadow: [
-              BoxShadow(
-                color: isSelected
-                    ? colorScheme.primary.withValues(
-                        alpha: isDark ? 0.36 : 0.24,
-                      )
-                    : Colors.black.withValues(alpha: isDark ? 0.24 : 0.055),
-                blurRadius: isSelected ? 14 : 12,
-                offset: Offset(0, isSelected ? 5 : 4),
-              ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(tileRadius),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(tileRadius),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 4,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 200),
-                      curve: Curves.easeOutCubic,
-                      style: (textTheme.titleMedium ?? const TextStyle())
-                          .copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: dayColor,
-                            height: 1.1,
-                          ),
-                      child: Text(dayNumber, maxLines: 1),
-                    ),
-                    const SizedBox(height: 4),
-                    AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 200),
-                      curve: Curves.easeOutCubic,
-                      style: (textTheme.labelSmall ?? const TextStyle())
-                          .copyWith(
-                            fontWeight: isSelected
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            color: weekdayColor,
-                          ),
-                      child: Text(weekdayLabel, maxLines: 1),
-                    ),
-                    const SizedBox(height: 5),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: 5,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: hasTasks ? dotColor : Colors.transparent,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+    return BentoCard(
+      variant: BentoCardVariant.outlined,
+      backgroundColor: isDark
+          ? colorScheme.surfaceContainerLow
+          : colorScheme.surface,
+      borderSide: BorderSide(
+        color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+      child: Column(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: colorScheme.primaryContainer.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              LucideIcons.circleCheckBig,
+              size: 22,
+              color: colorScheme.primary,
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyScheduleCard extends StatelessWidget {
-  const _EmptyScheduleCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final textTheme = theme.textTheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    return SizedBox(
-      width: double.infinity,
-      child: BentoCard(
-        variant: BentoCardVariant.elevated,
-        backgroundColor: isDark
-            ? colorScheme.surfaceContainer
-            : colorScheme.surface,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        borderSide: BorderSide.none,
-        shadows: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+          const SizedBox(height: 12),
+          Text(
+            'Semua target sudah dilaporkan',
+            textAlign: TextAlign.center,
+            style: textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Tidak ada antrian target yang menunggu pelaporan saat ini.',
+            textAlign: TextAlign.center,
+            style: textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              height: 1.4,
+            ),
           ),
         ],
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: colorScheme.primary.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  LucideIcons.calendarOff,
-                  size: 22,
-                  color: colorScheme.primary,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Tidak ada jadwal monitoring',
-                textAlign: TextAlign.center,
-                style: textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Belum ada penugasan survey untuk tanggal ini.',
-                textAlign: TextAlign.center,
-                style: textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
